@@ -238,6 +238,7 @@
     .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
     .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
     .grid-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+    .grid-6 { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; }
     .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .hidden { display: none !important; }
 
@@ -317,6 +318,8 @@
     .badge-inactive { background: rgba(148, 163, 184, 0.16); color: #cbd5e1; }
     .badge-expired { background: var(--red-soft); color: #fca5a5; }
     .badge-soon { background: var(--amber-soft); color: #fcd34d; }
+    .badge-noext { background: rgba(249, 115, 22, 0.16); color: #fdba74; border: 1px solid rgba(249, 115, 22, 0.4); }
+    .badge-ext { background: rgba(56, 189, 248, 0.16); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.35); }
 
     /* ==================== BUTTONS ==================== */
     .btn {
@@ -496,8 +499,8 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 3px;
-      padding: 8px 4px;
+      gap: 2px;
+      padding: 7px 2px;
       border-radius: var(--radius-md);
       background: var(--card-deep);
       border: 1.5px solid var(--border);
@@ -506,6 +509,45 @@
     .tier-btn.selected {
       border-color: var(--sky);
       background: var(--sky-soft);
+    }
+
+    .ext-stepper {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .ext-step-btn {
+      width: 40px;
+      height: 42px;
+      border-radius: var(--radius-md);
+      background: var(--card-deep);
+      border: 1px solid var(--border);
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--sky);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .ext-step-btn:disabled, .input:disabled, .chip-btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+    .breakdown-pill {
+      padding: 9px 11px;
+      border-radius: var(--radius-md);
+      background: rgba(56, 189, 248, 0.09);
+      border: 1px solid rgba(56, 189, 248, 0.32);
+      font-size: 12px;
+      font-weight: 700;
+      color: #e2e8f0;
+      line-height: 1.4;
+    }
+    .breakdown-pill.strict-lock {
+      background: rgba(249, 115, 22, 0.11);
+      border-color: rgba(249, 115, 22, 0.38);
+      color: #fed7aa;
     }
 
     .type-pick-btn {
@@ -762,6 +804,7 @@
       // 1. CONSTANTS & DOMAIN RULES
       // =========================================================================
       const STORAGE_KEY = 'surftrack_v5_data';
+      const EXT_RATE_PER_DAY = 3;
 
       const SIM_TYPES = {
         regular: { id: 'regular', label: 'REGULAR · 9GB', short: 'Regular', gb: 9, cost: 99, days: 7 },
@@ -769,12 +812,61 @@
       };
 
       const TIERS = {
-        green:  { id: 'green',  emoji: '🟢', label: '₱10/GB', short: '₱10', perGb: true,  rate: 10, flat: 10, defaultGb: 1,  defaultDays: 1 },
-        yellow: { id: 'yellow', emoji: '🟡', label: '₱9/GB',  short: '₱9',  perGb: true,  rate: 9,  flat: 9,  defaultGb: 1,  defaultDays: 1 },
-        purple: { id: 'purple', emoji: '🟣', label: '₱8/GB',  short: '₱8',  perGb: true,  rate: 8,  flat: 8,  defaultGb: 1,  defaultDays: 1 },
-        white:  { id: 'white',  emoji: '⚪', label: '₱50',    short: '₱50', perGb: false, rate: 0,  flat: 50, defaultGb: 10, defaultDays: 7 },
-        orange: { id: 'orange', emoji: '🟠', label: '₱45',    short: '₱45', perGb: false, rate: 0,  flat: 45, defaultGb: 10, defaultDays: 7 }
+        g10: { id: 'g10', emoji: '🟢', label: '₱10/GB', short: '₱10', sub: '/GB',   color: '#22c55e', perGb: true,  rate: 10, flat: 10, defaultGb: 1,  baseDays: null, lockGb: false, allowExt: true },
+        y9:  { id: 'y9',  emoji: '🟡', label: '₱9/GB',  short: '₱9',  sub: '/GB',   color: '#eab308', perGb: true,  rate: 9,  flat: 9,  defaultGb: 1,  baseDays: null, lockGb: false, allowExt: true },
+        p8:  { id: 'p8',  emoji: '🟣', label: '₱8/GB',  short: '₱8',  sub: '/GB',   color: '#a855f7', perGb: true,  rate: 8,  flat: 8,  defaultGb: 1,  baseDays: null, lockGb: false, allowExt: true },
+        b35: { id: 'b35', emoji: '🔵', label: '₱35 (5GB·1D)', short: '₱35', sub: '5G·1D', color: '#3b82f6', perGb: false, rate: 0,  flat: 35, defaultGb: 5,  baseDays: 1,    lockGb: true,  allowExt: true },
+        w60: { id: 'w60', emoji: '⚪', label: '₱60 (10GB·3D)', short: '₱60', sub: '10G·3D', color: '#f8fafc', perGb: false, rate: 0,  flat: 60, defaultGb: 10, baseDays: 3,    lockGb: true,  allowExt: false },
+        o50: { id: 'o50', emoji: '🟠', label: '₱50 (10GB·3D)', short: '₱50', sub: '10G·3D', color: '#f97316', perGb: false, rate: 0,  flat: 50, defaultGb: 10, baseDays: 3,    lockGb: true,  allowExt: false }
       };
+
+      // Backward-compatible lookup so legacy saved tiers ('green', 'white', 'w50', 'o45', etc.) never crash
+      const LEGACY_TIER_FALLBACKS = {
+        green: TIERS.g10,
+        yellow: TIERS.y9,
+        purple: TIERS.p8,
+        blue: TIERS.b35,
+        white: { id: 'white', emoji: '⚪', label: '₱50 (Legacy)', short: '₱50', sub: 'Old', perGb: false, rate: 0, flat: 50, defaultGb: 10, baseDays: 7, lockGb: false, allowExt: true, isLegacy: true },
+        w50:   { id: 'w50',   emoji: '⚪', label: '₱50 (Legacy)', short: '₱50', sub: 'Old', perGb: false, rate: 0, flat: 50, defaultGb: 10, baseDays: 7, lockGb: false, allowExt: true, isLegacy: true },
+        orange:{ id: 'orange',emoji: '🟠', label: '₱45 (Legacy)', short: '₱45', sub: 'Old', perGb: false, rate: 0, flat: 45, defaultGb: 10, baseDays: 7, lockGb: false, allowExt: true, isLegacy: true },
+        o45:   { id: 'o45',   emoji: '🟠', label: '₱45 (Legacy)', short: '₱45', sub: 'Old', perGb: false, rate: 0, flat: 45, defaultGb: 10, baseDays: 7, lockGb: false, allowExt: true, isLegacy: true }
+      };
+
+      function getTier(code) {
+        if (code && TIERS[code]) return TIERS[code];
+        if (code && LEGACY_TIER_FALLBACKS[code]) return LEGACY_TIER_FALLBACKS[code];
+        return TIERS.g10;
+      }
+
+      function mapToActiveTierId(code) {
+        if (code && TIERS[code]) return code;
+        if (code === 'green') return 'g10';
+        if (code === 'yellow') return 'y9';
+        if (code === 'purple') return 'p8';
+        if (code === 'blue') return 'b35';
+        if (code === 'white' || code === 'w50') return 'w60';
+        if (code === 'orange' || code === 'o45') return 'o50';
+        return 'g10';
+      }
+
+      function isStrictNoExtBuyer(buyer) {
+        if (!buyer) return false;
+        if (buyer.noExt === true) return true;
+        const last = Array.isArray(buyer.circles) && buyer.circles.length ? buyer.circles[buyer.circles.length - 1] : null;
+        return last === 'w60' || last === 'o50';
+      }
+
+      function calcTierPricing(tierId, rawGb, rawExtDays) {
+        const t = getTier(tierId);
+        const gb = t.lockGb ? t.defaultGb : Math.max(0.5, round2(rawGb || t.defaultGb));
+        const baseDays = t.perGb ? Math.max(1, Math.ceil(gb)) : (t.baseDays || 1);
+        const extDays = t.allowExt ? Math.max(0, Math.floor(Number(rawExtDays) || 0)) : 0;
+        const basePrice = t.perGb ? Math.round(gb * t.rate) : t.flat;
+        const extFee = extDays * EXT_RATE_PER_DAY;
+        const totalPrice = basePrice + extFee;
+        const totalDays = baseDays + extDays;
+        return { t, gb, baseDays, extDays, basePrice, extFee, totalPrice, totalDays };
+      }
 
       const MONTH_MAP = {
         jan: 0, january: 0, feb: 1, february: 1, mar: 2, march: 2, apr: 3, april: 3,
@@ -855,7 +947,7 @@
 
       function renderCircles(circles) {
         if (!Array.isArray(circles) || !circles.length) return '🟢';
-        return circles.map(c => (TIERS[c] || TIERS.green).emoji).join('');
+        return circles.map(c => getTier(c).emoji).join('');
       }
 
       function copyText(text) {
@@ -891,22 +983,26 @@
               slots: [
                 {
                   number: '09123456789',
-                  gb: 1,
+                  gb: 2,
                   expiry: hrsFromNow(-1), // Expired 1 hour ago
-                  circles: ['yellow', 'purple'],
+                  circles: ['y9', 'p8'],
                   totalPaid: 17,
+                  extDays: 0,
+                  noExt: false,
                   history: [
-                    { gb: 1, tier: 'yellow', price: 9, date: hrsFromNow(-48) },
-                    { gb: 1, tier: 'purple', price: 8, date: hrsFromNow(-25) }
+                    { gb: 1, tier: 'y9', price: 9, extDays: 0, extFee: 0, date: hrsFromNow(-48) },
+                    { gb: 1, tier: 'p8', price: 8, extDays: 0, extFee: 0, date: hrsFromNow(-25) }
                   ]
                 },
                 {
                   number: '09123456789',
-                  gb: 3,
+                  gb: 5,
                   expiry: hrsFromNow(0.75), // Expiring in 45 mins
-                  circles: ['green'],
-                  totalPaid: 30,
-                  history: [{ gb: 3, tier: 'green', price: 30, date: hrsFromNow(-71) }]
+                  circles: ['g10'],
+                  totalPaid: 56,
+                  extDays: 2,
+                  noExt: false,
+                  history: [{ gb: 5, tier: 'g10', price: 56, extDays: 2, extFee: 6, date: hrsFromNow(-167) }]
                 },
                 null
               ]
@@ -923,13 +1019,14 @@
               slots: [
                 {
                   number: '09123456789',
-                  gb: 3,
-                  expiry: hrsFromNow(48), // 2 days
-                  circles: ['green', 'yellow'],
-                  totalPaid: 28,
+                  gb: 5,
+                  expiry: hrsFromNow(20), // 5GB 1D Blue tier
+                  circles: ['b35'],
+                  totalPaid: 35,
+                  extDays: 0,
+                  noExt: false,
                   history: [
-                    { gb: 1, tier: 'green', price: 10, date: hrsFromNow(-48) },
-                    { gb: 2, tier: 'yellow', price: 18, date: hrsFromNow(-24) }
+                    { gb: 5, tier: 'b35', price: 35, extDays: 0, extFee: 0, date: hrsFromNow(-4) }
                   ]
                 },
                 null,
@@ -949,18 +1046,22 @@
                 {
                   number: '09123456789',
                   gb: 10,
-                  expiry: hrsFromNow(72), // 3 days
-                  circles: ['white'],
-                  totalPaid: 50,
-                  history: [{ gb: 10, tier: 'white', price: 50, date: hrsFromNow(-12) }]
+                  expiry: hrsFromNow(60), // Strict 10GB 3D No Extension
+                  circles: ['w60'],
+                  totalPaid: 60,
+                  extDays: 0,
+                  noExt: true,
+                  history: [{ gb: 10, tier: 'w60', price: 60, extDays: 0, extFee: 0, date: hrsFromNow(-12) }]
                 },
                 {
                   number: '09123456789',
-                  gb: 5,
-                  expiry: hrsFromNow(24), // 1 day
-                  circles: ['orange'],
-                  totalPaid: 45,
-                  history: [{ gb: 5, tier: 'orange', price: 45, date: hrsFromNow(-6) }]
+                  gb: 10,
+                  expiry: hrsFromNow(66), // Strict 10GB 3D No Extension
+                  circles: ['o50'],
+                  totalPaid: 50,
+                  extDays: 0,
+                  noExt: true,
+                  history: [{ gb: 10, tier: 'o50', price: 50, extDays: 0, extFee: 0, date: hrsFromNow(-6) }]
                 },
                 null
               ]
@@ -979,10 +1080,11 @@
           ],
           ledger: [
             { id: 'l_1', kind: 'load', simName: 'Sample Heavy 1', loadAmount: 500, cashPaid: 350, saved: 150, date: hrsFromNow(-18) },
-            { id: 'l_2', kind: 'sale', simName: 'Sample Heavy 1', buyerNumber: '09123456789', gb: 10, tier: 'white', amount: 50, date: hrsFromNow(-12) },
-            { id: 'l_3', kind: 'sale', simName: 'Sample Heavy 1', buyerNumber: '09123456789', gb: 5, tier: 'orange', amount: 45, date: hrsFromNow(-6) },
-            { id: 'l_4', kind: 'sale', simName: 'Sample Regular 1', buyerNumber: '09123456789', gb: 3, tier: 'green', amount: 30, date: hrsFromNow(-4) },
-            { id: 'l_5', kind: 'bonus', simName: 'Sample Regular 1', gb: 2, date: hrsFromNow(-2) }
+            { id: 'l_2', kind: 'sale', simName: 'Sample Heavy 1', buyerNumber: '09123456789', gb: 10, tier: 'w60', amount: 60, extDays: 0, extFee: 0, date: hrsFromNow(-12) },
+            { id: 'l_3', kind: 'sale', simName: 'Sample Heavy 1', buyerNumber: '09123456789', gb: 10, tier: 'o50', amount: 50, extDays: 0, extFee: 0, date: hrsFromNow(-6) },
+            { id: 'l_4', kind: 'sale', simName: 'Sample Regular 2', buyerNumber: '09123456789', gb: 5, tier: 'b35', amount: 35, extDays: 0, extFee: 0, date: hrsFromNow(-4) },
+            { id: 'l_5', kind: 'sale', simName: 'Sample Regular 1', buyerNumber: '09123456789', gb: 5, tier: 'g10', amount: 56, extDays: 2, extFee: 6, date: hrsFromNow(-3) },
+            { id: 'l_6', kind: 'bonus', simName: 'Sample Regular 1', gb: 2, date: hrsFromNow(-2) }
           ]
         };
       }
@@ -992,16 +1094,23 @@
         const history = Array.isArray(b.history) ? b.history : [];
         const circles = Array.isArray(b.circles) && b.circles.length
           ? b.circles
-          : (history.length ? history.map(h => h.tier || 'green') : ['green']);
+          : (history.length ? history.map(h => h.tier || 'g10') : ['g10']);
         const totalPaid = typeof b.totalPaid === 'number'
           ? b.totalPaid
           : history.reduce((sum, h) => sum + (Number(h.price) || 0), 0);
+        const extDays = typeof b.extDays === 'number'
+          ? b.extDays
+          : history.reduce((sum, h) => sum + (Number(h.extDays) || 0), 0);
+        const lastCircle = circles[circles.length - 1];
+        const noExt = typeof b.noExt === 'boolean' ? b.noExt : (lastCircle === 'w60' || lastCircle === 'o50');
         return {
           number: String(b.number || ''),
           gb: round2(b.gb != null ? b.gb : (b.totalGb || 1)),
           expiry: b.expiry || hrsFromNow(24),
           circles,
           totalPaid,
+          extDays,
+          noExt,
           history
         };
       }
@@ -1056,7 +1165,7 @@
         simFilter: 'all',
         simSearch: '',
         salesPeriod: 'today',
-        selectedTier: 'green',
+        selectedTier: 'g10',
         simFormType: 'regular',
         simFormStatus: 'active',
         undoPayload: null,
@@ -1114,8 +1223,8 @@
       // =========================================================================
       // 5. SMART QUICK-PASTE PARSER
       // =========================================================================
-      function parseQuickPaste(text) {
-        const res = { number: null, gb: null, tier: null, expiryIso: null };
+      function parseQuickPaste(text, baseMs) {
+        const res = { number: null, gb: null, tier: null, expiryIso: null, extDays: null };
         if (!text || !text.trim()) return res;
 
         // 1. PH Mobile Number (09xxxxxxxxx or +639xxxxxxxxx)
@@ -1126,20 +1235,7 @@
         const gbMatch = text.match(/(\d+(?:\.\d+)?)\s*gb\b/i);
         if (gbMatch) res.gb = parseFloat(gbMatch[1]);
 
-        // 3. Price tier from Sent syntax or circle emojis
-        if (/sent\s*(\*\*|\+\+)/i.test(text) || /\*\*/.test(text) || text.includes('🟣')) {
-          res.tier = 'purple';
-        } else if (/sent\s*(\*|\+)/i.test(text) || /\*/.test(text) || text.includes('🟡')) {
-          res.tier = 'yellow';
-        } else if (text.includes('⚪')) {
-          res.tier = 'white';
-        } else if (text.includes('🟠')) {
-          res.tier = 'orange';
-        } else if (/\bsent\b/i.test(text) || text.includes('🟢')) {
-          res.tier = 'green';
-        }
-
-        // 4. Date & Time
+        // 3. Date & Time
         const now = new Date();
         let year = now.getFullYear(), month = null, day = null, hour = 23, minute = 0;
 
@@ -1180,11 +1276,113 @@
           if (!isNaN(d.getTime())) res.expiryIso = d.toISOString();
         }
 
+        // Calculate approx days span from baseMs (or now) to detected expiry
+        const refMs = Number(baseMs) || Date.now();
+        let detectedDays = null;
+        if (res.expiryIso) {
+          const diffDays = Math.round((new Date(res.expiryIso).getTime() - refMs) / 86400000);
+          if (diffDays >= 1 && diffDays <= 60) detectedDays = diffDays;
+        }
+        // Also check explicit "7 days" / "3d" text if no date or alongside date
+        const daysTextMatch = text.match(/\b(\d{1,2})\s*(?:days?|d)\b/i);
+        if (daysTextMatch && detectedDays === null) {
+          detectedDays = parseInt(daysTextMatch[1], 10);
+        }
+
+        // 4. Smart Tier & Extended Days Detection
+        const hasDoubleStar = /sent\s*(\*\*|\+\+)/i.test(text) || /\*\*/.test(text);
+        const hasSingleStar = !hasDoubleStar && (/sent\s*(\*|\+)/i.test(text) || /\*/.test(text));
+        const mentions35 = /(?:₱|\bp)?35\b/i.test(text) || text.includes('🔵');
+        const mentions60 = /(?:₱|\bp)?60\b/i.test(text) || text.includes('⚪');
+        const mentions50 = /(?:₱|\bp)?50\b/i.test(text) || text.includes('🟠');
+
+        if (text.includes('🔵') || (res.gb === 5 && (mentions35 || detectedDays === 1))) {
+          res.tier = 'b35';
+          res.gb = 5;
+          res.extDays = detectedDays !== null && detectedDays > 1 ? detectedDays - 1 : 0;
+        } else if (text.includes('🟠') || (res.gb === 10 && (hasSingleStar || mentions50))) {
+          res.tier = 'o50';
+          res.gb = 10;
+          res.extDays = 0;
+        } else if (text.includes('⚪') || (res.gb === 10 && (mentions60 || detectedDays === null || detectedDays <= 3))) {
+          res.tier = 'w60';
+          res.gb = 10;
+          res.extDays = 0;
+        } else if (hasDoubleStar || text.includes('🟣')) {
+          res.tier = 'p8';
+        } else if (hasSingleStar || text.includes('🟡')) {
+          res.tier = 'y9';
+        } else if (/\bsent\b/i.test(text) || text.includes('🟢') || res.gb !== null) {
+          res.tier = 'g10';
+        }
+
+        // Compute extended days for per-GB tiers (1GB = 1 base day)
+        const chosenTier = res.tier ? getTier(res.tier) : null;
+        if (chosenTier && chosenTier.perGb && res.gb !== null && detectedDays !== null) {
+          const baseD = Math.max(1, Math.ceil(res.gb));
+          res.extDays = Math.max(0, detectedDays - baseD);
+        }
+
         return res;
       }
 
+      function syncBuyerModalPricing(updateExpiryFlag) {
+        const form = document.getElementById('buyer-form');
+        if (!form) return;
+        const gbEl = document.getElementById('buyer-gb');
+        const extEl = document.getElementById('buyer-ext-days');
+        const minusBtn = document.getElementById('ext-minus-btn');
+        const plusBtn = document.getElementById('ext-plus-btn');
+        const priceEl = document.getElementById('buyer-price');
+        const expEl = document.getElementById('buyer-expiry');
+        const pillEl = document.getElementById('buyer-breakdown-pill');
+
+        const calc = calcTierPricing(
+          ui.selectedTier,
+          gbEl ? parseFloat(gbEl.value) : null,
+          extEl ? parseInt(extEl.value, 10) : 0
+        );
+
+        if (gbEl) {
+          if (calc.t.lockGb) gbEl.value = calc.gb;
+          gbEl.disabled = !!calc.t.lockGb;
+        }
+        document.querySelectorAll('[data-action="set-gb-chip"]').forEach(b => {
+          b.disabled = !!calc.t.lockGb;
+        });
+
+        if (extEl) {
+          extEl.value = calc.extDays;
+          extEl.disabled = !calc.t.allowExt;
+        }
+        if (minusBtn) minusBtn.disabled = !calc.t.allowExt || calc.extDays <= 0;
+        if (plusBtn) plusBtn.disabled = !calc.t.allowExt;
+
+        if (priceEl) priceEl.value = calc.totalPrice;
+
+        if (updateExpiryFlag && expEl) {
+          const baseMs = Number(form.dataset.baseMs) || Date.now();
+          expEl.value = toLocalInput(new Date(baseMs + calc.totalDays * 86400000).toISOString());
+        }
+
+        if (pillEl) {
+          if (!calc.t.allowExt) {
+            pillEl.className = 'breakdown-pill strict-lock';
+            pillEl.innerHTML = `🔒 <strong>Strict ${calc.gb}GB · ${calc.baseDays} Days (No Extension)</strong> — Total <strong>${fmtPhp(calc.totalPrice)}</strong>`;
+          } else if (calc.extDays > 0) {
+            pillEl.className = 'breakdown-pill';
+            pillEl.innerHTML = `Base: <strong>${fmtPhp(calc.basePrice)}</strong> (${calc.gb}GB · ${calc.baseDays}d) + Ext: <strong class="text-sky">+${fmtPhp(calc.extFee)}</strong> (+${calc.extDays}d) = <strong class="text-green">Total ${fmtPhp(calc.totalPrice)}</strong> (${calc.totalDays} days)`;
+          } else {
+            pillEl.className = 'breakdown-pill';
+            pillEl.innerHTML = `Base: <strong>${fmtPhp(calc.basePrice)}</strong> (${calc.gb}GB · ${calc.baseDays} day${calc.baseDays === 1 ? '' : 's'}) · +₱3/extra day = <strong class="text-green">Total ${fmtPhp(calc.totalPrice)}</strong>`;
+          }
+        }
+      }
+
       function applyQuickPaste(text) {
-        const parsed = parseQuickPaste(text);
+        const form = document.getElementById('buyer-form');
+        const baseMs = form ? Number(form.dataset.baseMs) || Date.now() : Date.now();
+        const parsed = parseQuickPaste(text, baseMs);
         const statusEl = document.getElementById('qp-status');
         const parts = [];
 
@@ -1194,31 +1392,38 @@
           parts.push(parsed.number);
         }
 
+        if (parsed.tier && TIERS[parsed.tier]) {
+          ui.selectedTier = parsed.tier;
+          document.querySelectorAll('[data-action="pick-tier"]').forEach(btn => {
+            btn.classList.toggle('selected', btn.dataset.val === ui.selectedTier);
+          });
+          const t = TIERS[parsed.tier];
+          parts.push(`${t.emoji} ${t.short}`);
+        }
+
         const gbEl = document.getElementById('buyer-gb');
         if (parsed.gb !== null && !isNaN(parsed.gb)) {
           if (gbEl) gbEl.value = parsed.gb;
           parts.push(`${parsed.gb} GB`);
         }
 
-        if (parsed.tier && TIERS[parsed.tier]) {
-          ui.selectedTier = parsed.tier;
-          const t = TIERS[parsed.tier];
-          document.querySelectorAll('[data-action="pick-tier"]').forEach(btn => {
-            btn.classList.toggle('selected', btn.dataset.val === ui.selectedTier);
-          });
-          parts.push(`${t.emoji} ${t.label}`);
+        const extEl = document.getElementById('buyer-ext-days');
+        if (parsed.extDays !== null && extEl) {
+          extEl.value = parsed.extDays;
+          if (parsed.extDays > 0) parts.push(`+${parsed.extDays}d ext (+₱${parsed.extDays * EXT_RATE_PER_DAY})`);
         }
 
-        const t = TIERS[ui.selectedTier];
-        const priceEl = document.getElementById('buyer-price');
-        if (priceEl && gbEl) {
-          priceEl.value = t.perGb ? Math.round((parseFloat(gbEl.value) || 0) * t.rate) : t.flat;
-        }
+        // Update price, locks, and default expiry first
+        syncBuyerModalPricing(!parsed.expiryIso);
 
-        if (parsed.expiryIso) {
+        // If exact expiry timestamp was in pasted text (and tier isn't strict 3D lock), keep exact pasted timestamp
+        const activeTier = getTier(ui.selectedTier);
+        if (parsed.expiryIso && activeTier.allowExt) {
           const expEl = document.getElementById('buyer-expiry');
           if (expEl) expEl.value = toLocalInput(parsed.expiryIso);
           parts.push(fmtDateTime(parsed.expiryIso));
+        } else if (!activeTier.allowExt) {
+          parts.push('Strict 3D · No Ext');
         }
 
         if (statusEl) {
@@ -1323,13 +1528,18 @@
 
           <div class="col">
             <div class="section-title">⏳ Buyers Expiring Soon &lt; 2h (${soonBuyers.length})</div>
-            ${soonBuyers.length === 0 ? `<div class="empty-state text-xs">No buyers expiring in the next 2 hours.</div>` : soonBuyers.map(({ sim, slotIdx, buyer }) => `
+            ${soonBuyers.length === 0 ? `<div class="empty-state text-xs">No buyers expiring in the next 2 hours.</div>` : soonBuyers.map(({ sim, slotIdx, buyer }) => {
+              const strictNoExt = isStrictNoExtBuyer(buyer);
+              return `
               <div class="card">
                 <div class="row-between">
-                  <button class="copy-pill" data-action="copy-text" data-val="${esc(buyer.number)}">
-                    <span>${esc(buyer.number)}</span>
-                    <span class="text-xxs text-muted">📋</span>
-                  </button>
+                  <div class="row" style="gap:6px;">
+                    <button class="copy-pill" data-action="copy-text" data-val="${esc(buyer.number)}">
+                      <span>${esc(buyer.number)}</span>
+                      <span class="text-xxs text-muted">📋</span>
+                    </button>
+                    ${strictNoExt ? `<span class="badge badge-noext">NO EXT</span>` : ''}
+                  </div>
                   <span class="badge badge-soon">Ends ${esc(timeDiffText(buyer.expiry))}</span>
                 </div>
                 <div class="row-between" style="margin-top:8px;">
@@ -1337,88 +1547,12 @@
                     <strong style="color:var(--text);">${esc(sim.name)}</strong> · ${renderCircles(buyer.circles)} · ${fmtGb(buyer.gb)}
                   </div>
                   <div class="row" style="gap:5px;">
-                    <button class="btn btn-sm btn-sky-soft" data-action="open-topup-buyer" data-sim-id="${esc(sim.id)}" data-slot-idx="${slotIdx}">+ Top-Up</button>
+                    ${!strictNoExt ? `<button class="btn btn-sm btn-sky-soft" data-action="open-topup-buyer" data-sim-id="${esc(sim.id)}" data-slot-idx="${slotIdx}">+ Top-Up</button>` : ''}
                     <button class="btn btn-sm btn-ghost" data-action="remove-buyer-now" data-sim-id="${esc(sim.id)}" data-slot-idx="${slotIdx}">Remove</button>
                   </div>
                 </div>
               </div>
-            `).join('')}
-          </div>
-        `;
-      }
-
-      function renderSlotsTab() {
-        const activeSims = state.sims.filter(s => s.status === 'active');
-        const totalOpen = activeSims.reduce((sum, s) => sum + s.slots.filter(x => !x).length, 0);
-        const totalGb = activeSims.reduce((sum, s) => sum + s.gb, 0);
-
-        let ready = activeSims
-          .map(sim => ({ sim, openIdx: sim.slots.map((x, i) => x ? -1 : i).filter(i => i >= 0) }))
-          .filter(item => item.openIdx.length > 0);
-
-        if (ui.slotsType !== 'all') ready = ready.filter(item => item.sim.type === ui.slotsType);
-
-        if (ui.slotsSort === 'gb') {
-          ready.sort((a, b) => b.sim.gb - a.sim.gb);
-        } else if (ui.slotsSort === 'slots') {
-          ready.sort((a, b) => b.openIdx.length - a.openIdx.length || b.sim.gb - a.sim.gb);
-        } else {
-          ready.sort((a, b) => new Date(a.sim.promoExpiry || 0) - new Date(b.sim.promoExpiry || 0));
-        }
-
-        return `
-          <div class="grid-3">
-            <div class="stat-card">
-              <div class="stat-label">🔴 Open Slots</div>
-              <div class="stat-val text-red">${totalOpen}</div>
-            </div>
-            <div class="stat-card">
-              <div class="stat-label">Active SIMs</div>
-              <div class="stat-val text-sky">${activeSims.length}</div>
-            </div>
-            <div class="stat-card">
-              <div class="stat-label">Total GB</div>
-              <div class="stat-val text-green">${fmtGb(totalGb)}</div>
-            </div>
-          </div>
-
-          <div class="pill-bar">
-            <button class="pill-btn ${ui.slotsType === 'all' ? 'active' : ''}" data-action="set-slots-type" data-val="all">All</button>
-            <button class="pill-btn ${ui.slotsType === 'regular' ? 'active' : ''}" data-action="set-slots-type" data-val="regular">Regular (9GB)</button>
-            <button class="pill-btn ${ui.slotsType === 'heavy' ? 'active' : ''}" data-action="set-slots-type" data-val="heavy">Heavy (50GB)</button>
-          </div>
-
-          <div class="row-between">
-            <div class="section-title">Ready to Sell (${ready.length} SIMs)</div>
-            <div class="pill-bar" style="width:auto;">
-              <button class="pill-btn ${ui.slotsSort === 'gb' ? 'active' : ''}" style="height:28px;padding:0 9px;font-size:11px;" data-action="set-slots-sort" data-val="gb">Most GB</button>
-              <button class="pill-btn ${ui.slotsSort === 'slots' ? 'active' : ''}" style="height:28px;padding:0 9px;font-size:11px;" data-action="set-slots-sort" data-val="slots">Most Slots</button>
-              <button class="pill-btn ${ui.slotsSort === 'expiry' ? 'active' : ''}" style="height:28px;padding:0 9px;font-size:11px;" data-action="set-slots-sort" data-val="expiry">Soonest Exp</button>
-            </div>
-          </div>
-
-          <div class="col">
-            ${ready.length === 0 ? `<div class="empty-state text-xs">No active SIMs with open slots match this filter.</div>` : ready.map(({ sim, openIdx }) => {
-              const cfg = SIM_TYPES[sim.type];
-              const slotIcons = sim.slots.map(b => b ? (TIERS[b.circles[b.circles.length - 1]] || TIERS.green).emoji : '🔴').join(' ');
-              return `
-                <div class="card">
-                  <div class="row-between">
-                    <div class="row wrap">
-                      <strong>${esc(sim.name)}</strong>
-                      <span class="badge ${sim.type === 'heavy' ? 'badge-heavy' : 'badge-regular'}">${cfg.label}</span>
-                    </div>
-                    <strong class="text-green" style="font-size:15px;">${fmtGb(sim.gb)}</strong>
-                  </div>
-                  <div class="row-between" style="margin-top:8px;">
-                    <div class="text-xs text-muted">
-                      Slots: <span style="letter-spacing:2px;">${slotIcons}</span> (${openIdx.length} open)<br/>
-                      Promo: ${esc(timeDiffText(sim.promoExpiry))} · Load: <strong class="text-sky">${fmtLoad(sim.load)}</strong>
-                    </div>
-                    <button class="btn btn-sm btn-sky" data-action="open-add-buyer" data-sim-id="${esc(sim.id)}" data-slot-idx="${openIdx[0]}">+ Sell</button>
-                  </div>
-                </div>
-              `;
+            `;
             }).join('')}
           </div>
         `;
@@ -1463,10 +1597,9 @@
           </div>
 
           <div class="col">
-            ${filtered.length === 0 ? `<div class="empty-state text-xs">No SIMs found. Tap <strong>+ Add SIM</strong> to add one.</div>` : filtered.map(sim => {
+            ${ready.length === 0 ? `<div class="empty-state text-xs">No active SIMs with open slots match this filter.</div>` : ready.map(({ sim, openIdx }) => {
               const cfg = SIM_TYPES[sim.type];
-              const isActive = sim.status === 'active';
-              const expDiff = sim.promoExpiry ? new Date(sim.promoExpiry).getTime() - now : Infinity;
+              const slotIcons = sim.slots.map(b => b ? getTier(b.circles[b.circles.length - 1]).emoji : '🔴').join(' ');
               return `
                 <div class="card">
                   <div class="row-between">
@@ -1521,15 +1654,17 @@
                       const bDiff = new Date(buyer.expiry).getTime() - now;
                       const isExp = bDiff <= 0;
                       const isSoon = !isExp && bDiff <= 2 * 3600000;
+                      const strictNoExt = isStrictNoExtBuyer(buyer);
                       return `
                         <div class="slot-filled ${isExp ? 'is-expired' : isSoon ? 'is-soon' : ''}">
                           <div class="row-between">
-                            <div class="row" style="gap:6px;min-width:0;">
+                            <div class="row wrap" style="gap:5px;min-width:0;">
                               <span>${renderCircles(buyer.circles)}</span>
                               <button class="copy-pill" data-action="copy-text" data-val="${esc(buyer.number)}">
                                 <span>${esc(buyer.number)}</span>
                                 <span class="text-xxs text-muted">📋</span>
                               </button>
+                              ${strictNoExt ? `<span class="badge badge-noext">10G·3D NO EXT</span>` : (buyer.extDays > 0 ? `<span class="badge badge-ext">+${buyer.extDays}d ext</span>` : '')}
                             </div>
                             <span class="badge ${isExp ? 'badge-expired' : isSoon ? 'badge-soon' : 'badge-active'}">
                               ${isExp ? 'Expired' : isSoon ? '<2h' : 'Active'} · ${esc(timeDiffText(buyer.expiry))}
@@ -1541,7 +1676,7 @@
                               Exp: ${esc(fmtDateTime(buyer.expiry))}
                             </div>
                             <div class="row" style="gap:5px;">
-                              <button class="btn btn-sm btn-sky-soft" data-action="open-topup-buyer" data-sim-id="${esc(sim.id)}" data-slot-idx="${idx}">+ Top-Up</button>
+                              ${!strictNoExt ? `<button class="btn btn-sm btn-sky-soft" data-action="open-topup-buyer" data-sim-id="${esc(sim.id)}" data-slot-idx="${idx}">+ Top-Up</button>` : ''}
                               <button class="btn btn-sm btn-red-soft" data-action="remove-buyer-now" data-sim-id="${esc(sim.id)}" data-slot-idx="${idx}">Remove</button>
                             </div>
                           </div>
@@ -1568,17 +1703,33 @@
 
         const items = state.ledger.filter(x => new Date(x.date).getTime() >= cutoff);
 
-        let revenue = 0, loadSpent = 0, bonusGb = 0;
+        let revenue = 0, loadSpent = 0, bonusGb = 0, extRevenue = 0, extDaysCount = 0;
         const tierStats = {};
         Object.keys(TIERS).forEach(k => { tierStats[k] = { count: 0, gb: 0, rev: 0 }; });
+        let legacyRev = 0, legacyCount = 0, legacyGb = 0;
 
         items.forEach(x => {
           if (x.kind === 'sale' || x.kind === 'topup') {
-            revenue += Number(x.amount) || 0;
-            const t = tierStats[x.tier] || tierStats.green;
-            t.count += 1;
-            t.gb = round2(t.gb + (Number(x.gb) || 0));
-            t.rev += Number(x.amount) || 0;
+            const amt = Number(x.amount) || 0;
+            const eFee = Number(x.extFee) || 0;
+            const eDays = Number(x.extDays) || 0;
+            revenue += amt;
+            extRevenue += eFee;
+            extDaysCount += eDays;
+
+            const mappedId = TIERS[x.tier] ? x.tier
+              : (x.tier === 'green' ? 'g10' : x.tier === 'yellow' ? 'y9' : x.tier === 'purple' ? 'p8' : null);
+
+            if (mappedId && tierStats[mappedId]) {
+              const t = tierStats[mappedId];
+              t.count += 1;
+              t.gb = round2(t.gb + (Number(x.gb) || 0));
+              t.rev += amt;
+            } else {
+              legacyCount += 1;
+              legacyGb = round2(legacyGb + (Number(x.gb) || 0));
+              legacyRev += amt;
+            }
           } else if (x.kind === 'load') {
             loadSpent += Number(x.cashPaid) || 0;
           } else if (x.kind === 'bonus') {
@@ -1587,7 +1738,7 @@
         });
 
         const netProfit = revenue - loadSpent;
-        const maxTierRev = Math.max(1, ...Object.values(tierStats).map(t => t.rev));
+        const maxTierRev = Math.max(1, extRevenue, legacyRev, ...Object.values(tierStats).map(t => t.rev));
 
         return `
           <div class="pill-bar">
@@ -1605,6 +1756,7 @@
             <div class="stat-card">
               <div class="stat-label">Sales Revenue</div>
               <div class="stat-val text-green">${fmtPhp(revenue)}</div>
+              <div class="text-xxs text-sky">Incl. ${fmtPhp(extRevenue)} ext fees</div>
             </div>
             <div class="stat-card">
               <div class="stat-label">Cash Paid for Load</div>
@@ -1615,13 +1767,14 @@
               <div class="stat-val ${netProfit >= 0 ? 'text-green' : 'text-red'}">${netProfit >= 0 ? '+' : ''}${fmtPhp(netProfit)}</div>
             </div>
             <div class="stat-card">
-              <div class="stat-label">Bonus GB Reclaimed</div>
-              <div class="stat-val text-purple">+${fmtGb(bonusGb)}</div>
+              <div class="stat-label">Ext Days Profit (+₱3/d)</div>
+              <div class="stat-val text-sky">+${fmtPhp(extRevenue)}</div>
+              <div class="text-xxs text-muted">${extDaysCount} extra day${extDaysCount === 1 ? '' : 's'} · Bonus: +${fmtGb(bonusGb)}</div>
             </div>
           </div>
 
           <div class="card">
-            <div class="section-title" style="margin-bottom:10px;">Price Tier Breakdown</div>
+            <div class="section-title" style="margin-bottom:10px;">Price Tier &amp; Extension Breakdown</div>
             <div class="col" style="gap:9px;">
               ${Object.values(TIERS).map(t => {
                 const st = tierStats[t.id];
@@ -1632,10 +1785,25 @@
                       <span>${t.emoji} <strong>${t.label}</strong> <span class="text-muted">(${st.count}x · ${fmtGb(st.gb)})</span></span>
                       <strong class="text-green">${fmtPhp(st.rev)}</strong>
                     </div>
-                    <div class="bar-track"><div class="bar-fill" style="width:${st.rev ? Math.max(4, pct) : 0}%;"></div></div>
+                    <div class="bar-track"><div class="bar-fill" style="width:${st.rev ? Math.max(4, pct) : 0}%;background:${t.color};"></div></div>
                   </div>
                 `;
               }).join('')}
+              ${legacyCount > 0 ? `
+                <div>
+                  <div class="row-between text-xs">
+                    <span>🗂️ <strong>Legacy Bundles (₱50/₱45)</strong> <span class="text-muted">(${legacyCount}x · ${fmtGb(legacyGb)})</span></span>
+                    <strong class="text-green">${fmtPhp(legacyRev)}</strong>
+                  </div>
+                  <div class="bar-track"><div class="bar-fill" style="width:${Math.max(4, Math.round((legacyRev / maxTierRev) * 100))}%;background:#94a3b8;"></div></div>
+                </div>
+              ` : ''}
+              <div style="border-top:1px solid var(--border);padding-top:8px;margin-top:2px;">
+                <div class="row-between text-xs">
+                  <span>➕ <strong>Extended Days Fee (+₱3/day)</strong> <span class="text-muted">(${extDaysCount}d total)</span></span>
+                  <strong class="text-sky">+${fmtPhp(extRevenue)}</strong>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -1649,7 +1817,8 @@
       function renderLedgerRow(x) {
         const delBtn = `<button class="btn btn-sm btn-ghost" style="min-height:26px;padding:0 7px;font-size:11px;" data-action="delete-ledger" data-id="${esc(x.id)}" title="Delete entry">✕</button>`;
         if (x.kind === 'sale' || x.kind === 'topup') {
-          const t = TIERS[x.tier] || TIERS.green;
+          const t = getTier(x.tier);
+          const extTag = Number(x.extDays) > 0 ? ` · <span class="text-sky">+${x.extDays}d (+${fmtPhp(x.extFee || x.extDays * 3)})</span>` : '';
           return `
             <div class="card" style="padding:10px 12px;">
               <div class="row-between">
@@ -1657,7 +1826,7 @@
                   <span style="font-size:18px;">${t.emoji}</span>
                   <div style="min-width:0;">
                     <div class="text-xs font-bold truncate">${esc(x.buyerNumber)} <span class="text-muted">(${x.kind === 'topup' ? 'Top-Up' : 'Sale'})</span></div>
-                    <div class="text-xxs text-muted">${esc(x.simName)} · ${fmtGb(x.gb)} · ${esc(fmtDateTime(x.date))}</div>
+                    <div class="text-xxs text-muted">${esc(x.simName)} · ${fmtGb(x.gb)}${extTag} · ${esc(fmtDateTime(x.date))}</div>
                   </div>
                 </div>
                 <div class="row">
@@ -1772,25 +1941,33 @@
         if (!sim) return;
         const existing = isTopup ? sim.slots[slotIdx] : null;
         if (isTopup && !existing) return;
+        if (isTopup && isStrictNoExtBuyer(existing)) {
+          showToast('Strict 10GB · 3D slot — no extension allowed');
+          return;
+        }
 
-        ui.selectedTier = existing && existing.circles.length ? existing.circles[existing.circles.length - 1] : 'green';
-        const t = TIERS[ui.selectedTier];
+        const rawLastTier = existing && existing.circles.length ? existing.circles[existing.circles.length - 1] : 'g10';
+        ui.selectedTier = mapToActiveTierId(rawLastTier);
+        if (isTopup && (ui.selectedTier === 'w60' || ui.selectedTier === 'o50')) {
+          ui.selectedTier = 'g10';
+        }
+
+        const calc = calcTierPricing(ui.selectedTier, TIERS[ui.selectedTier].defaultGb, 0);
         const baseMs = existing ? Math.max(Date.now(), new Date(existing.expiry).getTime()) : Date.now();
-        const defExp = toLocalInput(new Date(baseMs + t.defaultDays * 86400000).toISOString());
-        const defPrice = t.perGb ? t.defaultGb * t.rate : t.flat;
+        const defExp = toLocalInput(new Date(baseMs + calc.totalDays * 86400000).toISOString());
 
         openModal(
           isTopup ? 'Top-Up / Extend Buyer' : 'Sell Data to Slot',
           isTopup ? `${esc(existing.number)} · ${renderCircles(existing.circles)}` : `${esc(sim.name)} · Slot ${slotIdx + 1} · Avail: ${fmtGb(sim.gb)}`,
           `
             <form id="buyer-form" data-sim-id="${esc(sim.id)}" data-slot-idx="${slotIdx}" data-mode="${isTopup ? 'topup' : 'new'}" data-base-ms="${baseMs}">
-              <div class="col" style="gap:12px;">
+              <div class="col" style="gap:11px;">
                 <div class="qp-box">
                   <div class="row-between">
                     <span class="text-xs font-extrabold text-sky">⚡ Quick Paste (Auto-Fill)</span>
                     <button type="button" class="btn btn-sm btn-sky-soft" style="min-height:28px;padding:0 10px;" data-action="paste-clipboard">📋 Paste</button>
                   </div>
-                  <textarea id="qp-input" class="qp-textarea" placeholder="09123456789&#10;28 Dec 2026 at 7:33AM&#10;1gb Sent"></textarea>
+                  <textarea id="qp-input" class="qp-textarea" placeholder="09123456789&#10;28 Dec 2026 at 7:33AM&#10;5gb Sent"></textarea>
                   <div id="qp-status" class="qp-status hidden"></div>
                 </div>
 
@@ -1802,12 +1979,13 @@
                 ` : ''}
 
                 <div>
-                  <label class="field-label">Price Tier Circle</label>
-                  <div class="grid-5">
+                  <label class="field-label">Price Tier Circle (6 Tiers)</label>
+                  <div class="grid-6">
                     ${Object.values(TIERS).map(tier => `
                       <button type="button" class="tier-btn ${tier.id === ui.selectedTier ? 'selected' : ''}" data-action="pick-tier" data-val="${tier.id}">
-                        <span style="font-size:18px;">${tier.emoji}</span>
-                        <span class="text-xxs font-bold">${tier.short}</span>
+                        <span style="font-size:17px;">${tier.emoji}</span>
+                        <span class="text-xxs font-extrabold">${tier.short}</span>
+                        <span style="font-size:9px;color:var(--muted);font-weight:700;">${tier.sub}</span>
                       </button>
                     `).join('')}
                   </div>
@@ -1817,17 +1995,31 @@
                   <div class="grid-2">
                     <div>
                       <label class="field-label">${isTopup ? '+ Data (GB)' : 'Data (GB)'}</label>
-                      <input id="buyer-gb" name="gb" type="number" step="0.5" min="0.5" required value="${t.defaultGb}" class="input" />
+                      <input id="buyer-gb" name="gb" type="number" step="0.5" min="0.5" required value="${calc.gb}" ${calc.t.lockGb ? 'disabled' : ''} class="input" />
                     </div>
                     <div>
                       <label class="field-label">Total Price (₱)</label>
-                      <input id="buyer-price" name="price" type="number" min="0" required value="${defPrice}" class="input text-green font-extrabold" />
+                      <input id="buyer-price" name="price" type="number" min="0" required value="${calc.totalPrice}" class="input text-green font-extrabold" />
                     </div>
                   </div>
                   <div class="chip-row">
-                    ${[1, 2, 3, 5, 10].map(g => `<button type="button" class="chip-btn" data-action="set-gb-chip" data-val="${g}">${g} GB</button>`).join('')}
+                    ${[1, 2, 3, 5, 10].map(g => `<button type="button" class="chip-btn" ${calc.t.lockGb ? 'disabled' : ''} data-action="set-gb-chip" data-val="${g}">${g} GB</button>`).join('')}
                   </div>
                 </div>
+
+                <div>
+                  <label class="field-label">Extended Days (+₱3 / extra day · 1GB = 1 base day)</label>
+                  <div class="ext-stepper">
+                    <button type="button" id="ext-minus-btn" class="ext-step-btn" data-action="step-ext-days" data-step="-1" disabled>−</button>
+                    <input id="buyer-ext-days" name="extDays" type="number" min="0" max="60" step="1" value="0" ${!calc.t.allowExt ? 'disabled' : ''} class="input" style="text-align:center;font-weight:800;" />
+                    <button type="button" id="ext-plus-btn" class="ext-step-btn" data-action="step-ext-days" data-step="1" ${!calc.t.allowExt ? 'disabled' : ''}>+</button>
+                  </div>
+                  <div class="chip-row">
+                    ${[0, 1, 2, 3, 5].map(d => `<button type="button" class="chip-btn" data-action="set-ext-chip" data-val="${d}">${d === 0 ? '0 ext' : `+${d}d (+₱${d * 3})`}</button>`).join('')}
+                  </div>
+                </div>
+
+                <div id="buyer-breakdown-pill" class="breakdown-pill"></div>
 
                 <div>
                   <label class="field-label">Expiration Date &amp; Time</label>
@@ -1835,6 +2027,7 @@
                   <div class="chip-row">
                     <button type="button" class="chip-btn" data-action="add-exp-days" data-days="1">+1d</button>
                     <button type="button" class="chip-btn" data-action="add-exp-days" data-days="3">+3d</button>
+                    <button type="button" class="chip-btn" data-action="add-exp-days" data-days="5">+5d</button>
                     <button type="button" class="chip-btn" data-action="add-exp-days" data-days="7">+7d</button>
                   </div>
                 </div>
@@ -1851,6 +2044,7 @@
             </form>
           `
         );
+        syncBuyerModalPricing(true);
       }
 
       function showSimModal(simId) {
@@ -2003,68 +2197,68 @@
 
               <div class="settings-box">
                 <div class="row-between">
-                  <span class="section-title">Backup &amp; Restore</span>
-                  <span class="text-xxs text-muted">Last backup: <strong style="color:var(--text);">${esc(lastBak)}</strong></span>
-                </div>
-                <button class="btn btn-sky-soft btn-lg" data-action="export-backup">⬇️ Export JSON Backup</button>
-                <button class="btn btn-ghost btn-lg" data-action="trigger-import">⬆️ Import JSON Backup</button>
-              </div>
+        // Tier, GB Chips, Extended Days & Expiry Chips
+        if (action === 'pick-tier') {
+          ui.selectedTier = btn.dataset.val;
+          const t = getTier(ui.selectedTier);
+          document.querySelectorAll('[data-action="pick-tier"]').forEach(b => b.classList.toggle('selected', b.dataset.val === ui.selectedTier));
+          const gbEl = document.getElementById('buyer-gb');
+          const extEl = document.getElementById('buyer-ext-days');
+          if (gbEl && t.lockGb) gbEl.value = t.defaultGb;
+          if (extEl && !t.allowExt) extEl.value = 0;
+          syncBuyerModalPricing(true);
+          return;
+        }
 
-              <div class="settings-box">
-                <div class="section-title">Install on Phone (GitHub Pages)</div>
-                <div class="text-xs text-muted" style="line-height:1.5;">
-                  1. Upload this file as <strong>index.html</strong> to a public GitHub repo.<br/>
-                  2. Enable <strong>Settings → Pages → Branch: main</strong>.<br/>
-                  3. Open your GitHub Pages link in Chrome, tap <strong>⋮ → Add to home screen</strong>.
-                </div>
-              </div>
-            </div>
-          `
-        );
-      }
+        if (action === 'set-gb-chip') {
+          const t = getTier(ui.selectedTier);
+          if (t.lockGb) return;
+          const gbVal = parseFloat(btn.dataset.val) || 1;
+          const gbEl = document.getElementById('buyer-gb');
+          if (gbEl) gbEl.value = gbVal;
+          syncBuyerModalPricing(true);
+          return;
+        }
 
-      // =========================================================================
-      // 8. DELEGATED EVENT HANDLERS
-      // =========================================================================
-      document.addEventListener('click', function (e) {
-        if (e.target.id === 'modal-root') { closeModal(); return; }
-        const btn = e.target.closest('[data-action]');
-        if (!btn) return;
+        if (action === 'step-ext-days') {
+          const t = getTier(ui.selectedTier);
+          if (!t.allowExt) return;
+          const extEl = document.getElementById('buyer-ext-days');
+          if (!extEl) return;
+          const next = Math.max(0, (parseInt(extEl.value, 10) || 0) + (parseInt(btn.dataset.step, 10) || 0));
+          extEl.value = next;
+          syncBuyerModalPricing(true);
+          return;
+        }
 
-        const action = btn.dataset.action;
+        if (action === 'set-ext-chip') {
+          const t = getTier(ui.selectedTier);
+          if (!t.allowExt) return;
+          const extEl = document.getElementById('buyer-ext-days');
+          if (extEl) extEl.value = Math.max(0, parseInt(btn.dataset.val, 10) || 0);
+          syncBuyerModalPricing(true);
+          return;
+        }
 
-        if (action === 'close-modal') { closeModal(); return; }
-        if (action === 'set-tab') { ui.activeTab = btn.dataset.tab; render(); return; }
-        if (action === 'set-slots-type') { ui.slotsType = btn.dataset.val; render(); return; }
-        if (action === 'set-slots-sort') { ui.slotsSort = btn.dataset.val; render(); return; }
-        if (action === 'set-sim-filter') { ui.simFilter = btn.dataset.val; render(); return; }
-        if (action === 'set-sales-period') { ui.salesPeriod = btn.dataset.val; render(); return; }
-        if (action === 'copy-text') { copyText(btn.dataset.val); return; }
-
-        if (action === 'open-settings') { showSettingsModal(); return; }
-        if (action === 'open-add-sim') { showSimModal(null); return; }
-        if (action === 'open-edit-sim') { showSimModal(btn.dataset.simId); return; }
-        if (action === 'open-sync-gb') { showSyncGbModal(btn.dataset.simId); return; }
-        if (action === 'open-add-load') { showAddLoadModal(btn.dataset.simId); return; }
-        if (action === 'open-add-buyer') { showBuyerModal(btn.dataset.simId, Number(btn.dataset.slotIdx), false); return; }
-        if (action === 'open-topup-buyer') { showBuyerModal(btn.dataset.simId, Number(btn.dataset.slotIdx), true); return; }
-
-        // Locked One-Tap Renew SIM
-        if (action === 'renew-sim') {
-          const sim = state.sims.find(s => s.id === btn.dataset.simId);
-          if (!sim) return;
-          const cfg = SIM_TYPES[sim.type];
-          const baseMs = Math.max(Date.now(), new Date(sim.promoExpiry || 0).getTime());
-          sim.gb = round2(sim.gb + cfg.gb);
-          sim.load = Math.max(0, sim.load - cfg.cost);
-          sim.promoExpiry = new Date(baseMs + cfg.days * 86400000).toISOString();
-          sim.status = 'active';
-          state.ledger.push({
-            id: uid(), kind: 'renew', simName: sim.name, gb: cfg.gb, cost: cfg.cost, date: new Date().toISOString()
-          });
-          saveState();
-          render();
-          showToast(`Renewed ${sim.name}: +${cfg.gb}GB, -₱${cfg.cost} load`);
+        if (action === 'add-exp-days') {
+          const form = document.getElementById('buyer-form');
+          const expEl = document.getElementById('buyer-expiry');
+          const gbEl = document.getElementById('buyer-gb');
+          const extEl = document.getElementById('buyer-ext-days');
+          if (!form || !expEl) return;
+          const t = getTier(ui.selectedTier);
+          const targetDays = Number(btn.dataset.days) || 1;
+          if (!t.allowExt) {
+            showToast('Strict 10GB · 3D tier is locked to 3 days');
+            syncBuyerModalPricing(true);
+            return;
+          }
+          const gb = t.lockGb ? t.defaultGb : Math.max(0.5, parseFloat(gbEl && gbEl.value) || t.defaultGb);
+          const baseDays = t.perGb ? Math.max(1, Math.ceil(gb)) : (t.baseDays || 1);
+          if (extEl) extEl.value = Math.max(0, targetDays - baseDays);
+          syncBuyerModalPricing(false);
+          const baseMs = Number(form.dataset.baseMs) || Date.now();
+          expEl.value = toLocalInput(new Date(baseMs + targetDays * 86400000).toISOString());
           return;
         }
 
@@ -2205,237 +2399,4 @@
         if (action === 'load-sample-data') {
           const prevBak = state.lastBackup;
           state = createSampleData();
-          state.lastBackup = prevBak;
-          saveState(); closeModal(); render();
-          showToast('Sample data loaded');
-          return;
-        }
-
-        // Export / Import Backup
-        if (action === 'export-backup') {
-          state.lastBackup = new Date().toISOString();
-          saveState();
-          const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = `surftrack-backup-${new Date().toISOString().slice(0, 10)}.json`;
-          document.body.appendChild(a);
-          a.click();
-          document.body.removeChild(a);
-          URL.revokeObjectURL(url);
-          showSettingsModal();
-          showToast('Backup JSON downloaded');
-          return;
-        }
-
-        if (action === 'trigger-import') {
-          document.getElementById('import-file-input').click();
-          return;
-        }
-      });
-
-      // Live Input Listeners
-      document.addEventListener('input', function (e) {
-        const el = e.target;
-        if (el.id === 'qp-input') { applyQuickPaste(el.value); return; }
-
-        if (el.id === 'sim-search-input') {
-          ui.simSearch = el.value;
-          const pos = el.selectionStart;
-          render();
-          const newEl = document.getElementById('sim-search-input');
-          if (newEl) { newEl.focus(); newEl.setSelectionRange(pos, pos); }
-          return;
-        }
-
-        if (el.id === 'buyer-gb') {
-          const t = TIERS[ui.selectedTier];
-          const priceEl = document.getElementById('buyer-price');
-          if (t && t.perGb && priceEl) {
-            priceEl.value = Math.round((parseFloat(el.value) || 0) * t.rate);
-          }
-          return;
-        }
-
-        if (el.id === 'sync-gb-input') {
-          const form = document.getElementById('sync-gb-form');
-          const preview = document.getElementById('sync-gb-preview');
-          if (!form || !preview) return;
-          const cur = parseFloat(form.dataset.currentGb) || 0;
-          const actual = Math.max(0, parseFloat(el.value) || 0);
-          const diff = round2(actual - cur);
-          if (diff > 0) {
-            preview.innerHTML = `<span class="text-purple font-bold">+${fmtGb(diff)} will be logged as Bonus GB Reclaimed</span> (unconsumed buyer data, no double-counted revenue).`;
-          } else if (diff < 0) {
-            preview.innerHTML = `<span class="text-amber font-bold">${diff} GB</span> will be logged as a normal balance adjustment.`;
-          } else {
-            preview.textContent = 'Matches current app balance (no change).';
-          }
-          return;
-        }
-
-        if (el.id === 'load-recv' || el.id === 'load-cash') {
-          const recv = Number(document.getElementById('load-recv').value) || 0;
-          const cash = Number(document.getElementById('load-cash').value) || 0;
-          const saved = Math.max(0, recv - cash);
-          const pct = recv > 0 ? Math.round((saved / recv) * 100) : 0;
-          const note = document.getElementById('load-discount-note');
-          if (note) {
-            note.textContent = saved > 0
-              ? `${fmtPhp(saved)} saved · ${pct}% discount`
-              : 'Standard price (0% discount)';
-          }
-          return;
-        }
-      });
-
-      // Form Submissions
-      document.addEventListener('submit', function (e) {
-        const form = e.target;
-        e.preventDefault();
-
-        if (form.id === 'buyer-form') {
-          const sim = state.sims.find(s => s.id === form.dataset.simId);
-          const slotIdx = Number(form.dataset.slotIdx);
-          const isTopup = form.dataset.mode === 'topup';
-          if (!sim) return;
-
-          const fd = new FormData(form);
-          const gb = Math.max(0.5, round2(fd.get('gb')));
-          const price = Math.max(0, parseFloat(fd.get('price')) || 0);
-          const expRaw = fd.get('expiry');
-          const expiryIso = expRaw ? new Date(expRaw).toISOString() : hrsFromNow(24);
-          const autoDeduct = fd.get('autoDeduct') === 'on';
-          const nowIso = new Date().toISOString();
-
-          let buyerNumber = '';
-          if (isTopup) {
-            const existing = sim.slots[slotIdx];
-            if (!existing) return;
-            buyerNumber = existing.number;
-            existing.gb = round2(existing.gb + gb);
-            existing.expiry = expiryIso;
-            existing.circles.push(ui.selectedTier);
-            existing.totalPaid += price;
-            existing.history.push({ gb, tier: ui.selectedTier, price, date: nowIso });
-          } else {
-            buyerNumber = String(fd.get('number') || '').trim();
-            if (!buyerNumber) return;
-            sim.slots[slotIdx] = {
-              number: buyerNumber,
-              gb,
-              expiry: expiryIso,
-              circles: [ui.selectedTier],
-              totalPaid: price,
-              history: [{ gb, tier: ui.selectedTier, price, date: nowIso }]
-            };
-          }
-
-          if (autoDeduct) sim.gb = Math.max(0, round2(sim.gb - gb));
-
-          state.ledger.push({
-            id: uid(),
-            kind: isTopup ? 'topup' : 'sale',
-            simName: sim.name,
-            buyerNumber,
-            gb,
-            tier: ui.selectedTier,
-            amount: price,
-            date: nowIso
-          });
-
-          saveState(); closeModal(); render();
-          showToast(`${isTopup ? 'Topped up' : 'Sold to'} ${buyerNumber} (+${fmtPhp(price)})`);
-          return;
-        }
-
-        if (form.id === 'sim-form') {
-          const fd = new FormData(form);
-          const existingId = form.dataset.simId;
-          const expRaw = fd.get('promoExpiry');
-          const payload = {
-            name: String(fd.get('name') || '').trim(),
-            number: String(fd.get('number') || '').trim(),
-            type: ui.simFormType,
-            status: ui.simFormStatus,
-            gb: Math.max(0, round2(fd.get('gb'))),
-            load: Math.max(0, parseFloat(fd.get('load')) || 0),
-            promoExpiry: ui.simFormStatus === 'active' && expRaw ? new Date(expRaw).toISOString() : null
-          };
-
-          if (existingId) {
-            const sim = state.sims.find(s => s.id === existingId);
-            if (sim) Object.assign(sim, payload);
-            showToast(`Updated ${payload.name}`);
-          } else {
-            state.sims.unshift({ id: uid(), ...payload, slots: [null, null, null] });
-            showToast(`Added ${payload.name}`);
-          }
-          saveState(); closeModal(); render();
-          return;
-        }
-
-        if (form.id === 'sync-gb-form') {
-          const sim = state.sims.find(s => s.id === form.dataset.simId);
-          if (!sim) return;
-          const fd = new FormData(form);
-          const actualGb = Math.max(0, round2(fd.get('actualGb')));
-          const diff = round2(actualGb - sim.gb);
-          sim.gb = actualGb;
-          if (diff > 0) {
-            state.ledger.push({ id: uid(), kind: 'bonus', simName: sim.name, gb: diff, date: new Date().toISOString() });
-            showToast(`Synced ${sim.name} (+${fmtGb(diff)} Bonus GB)`);
-          } else if (diff < 0) {
-            state.ledger.push({ id: uid(), kind: 'adjust', simName: sim.name, gb: diff, date: new Date().toISOString() });
-            showToast(`Synced ${sim.name} to ${fmtGb(actualGb)}`);
-          } else {
-            showToast(`${sim.name} balance unchanged`);
-          }
-          saveState(); closeModal(); render();
-          return;
-        }
-
-        if (form.id === 'add-load-form') {
-          const sim = state.sims.find(s => s.id === form.dataset.simId);
-          if (!sim) return;
-          const fd = new FormData(form);
-          const loadAmount = Math.max(0, parseFloat(fd.get('loadAmount')) || 0);
-          const cashPaid = Math.max(0, parseFloat(fd.get('cashPaid')) || 0);
-          const saved = Math.max(0, loadAmount - cashPaid);
-          sim.load += loadAmount;
-          state.ledger.push({
-            id: uid(), kind: 'load', simName: sim.name, loadAmount, cashPaid, saved, date: new Date().toISOString()
-          });
-          saveState(); closeModal(); render();
-          showToast(`+${fmtPhp(loadAmount)} load added to ${sim.name}`);
-          return;
-        }
-      });
-
-      // Import JSON File Listener
-      document.getElementById('import-file-input').addEventListener('change', function (e) {
-        const file = e.target.files && e.target.files[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = function () {
-          try {
-            const parsed = JSON.parse(String(reader.result));
-            state = normalizeState(parsed);
-            saveState(); closeModal(); render();
-            showToast('Backup restored successfully');
-          } catch (err) {
-            showToast('Invalid JSON backup file');
-          }
-        };
-        reader.readAsText(file);
-        e.target.value = '';
-      });
-
-      // Initial Render
-      render();
-    })();
-  </script>
-</body>
-</html>
-```
+          state.lastBackup = pre
