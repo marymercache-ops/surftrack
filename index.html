@@ -3,22 +3,36 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#0b1120" />
+  <meta id="metaTheme" name="theme-color" content="#0b1120" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>SurfTrack — Multi-Network Data &amp; Load Tracker</title>
+  <title>SurfTrack — Multi-Network Data &amp; Load Reseller Tracker</title>
   <style>
-    :root { --bg:#0b1120; --card:#131c31; --deep:#080d1a; --bdr:#1e293b; --txt:#f8fafc; --mut:#94a3b8; --sky:#38bdf8; --grn:#10b981; --amb:#f59e0b; --red:#ef4444; --pur:#a855f7; --st:env(safe-area-inset-top,0px); --sb:env(safe-area-inset-bottom,0px); }
+    :root {
+      color-scheme:dark;
+      --outer:#050811; --bg:#0b1120; --card:#131c31; --deep:#080d1a; --bdr:#1e293b;
+      --txt:#f8fafc; --mut:#94a3b8; --sky:#38bdf8; --sky-fg:#041522;
+      --grn:#10b981; --amb:#f59e0b; --red:#ef4444; --pur:#a855f7;
+      --hdr:rgba(11,17,32,.95); --nav:rgba(11,17,32,.97);
+      --st:env(safe-area-inset-top,0px); --sb:env(safe-area-inset-bottom,0px);
+    }
+    [data-theme="daylight"] {
+      color-scheme:light;
+      --outer:#dbe4ef; --bg:#f1f5f9; --card:#ffffff; --deep:#e2e8f0; --bdr:#cbd5e1;
+      --txt:#0f172a; --mut:#64748b; --sky:#0284c7; --sky-fg:#ffffff;
+      --grn:#059669; --amb:#d97706; --red:#dc2626; --pur:#7c3aed;
+      --hdr:rgba(241,245,249,.95); --nav:rgba(255,255,255,.97);
+    }
     * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-    html,body { margin:0; padding:0; background:#060913; color:var(--txt); font:14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; overscroll-behavior-y:none; }
+    html,body { margin:0; padding:0; background:var(--outer); color:var(--txt); font:14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; overscroll-behavior-y:none; }
     button,input,select,textarea { font:inherit; color:inherit; }
     button { cursor:pointer; border:none; background:none; padding:0; }
     .app { max-width:480px; min-height:100vh; margin:0 auto; background:var(--bg); display:flex; flex-direction:column; }
-    .hdr { position:sticky; top:0; z-index:30; background:rgba(11,17,32,.95); backdrop-filter:blur(10px); border-bottom:1px solid var(--bdr); padding:calc(10px + var(--st)) 14px 10px; display:flex; align-items:center; justify-content:space-between; gap:10px; }
+    .hdr { position:sticky; top:0; z-index:30; background:var(--hdr); backdrop-filter:blur(10px); border-bottom:1px solid var(--bdr); padding:calc(10px + var(--st)) 14px 10px; display:flex; align-items:center; justify-content:space-between; gap:10px; }
     .logo { width:36px; height:36px; border-radius:11px; background:linear-gradient(135deg,#0284c7,#38bdf8); display:flex; align-items:center; justify-content:center; color:#04111f; flex-shrink:0; }
-    .ibtn { width:36px; height:36px; border-radius:10px; background:var(--card); border:1px solid var(--bdr); display:inline-flex; align-items:center; justify-content:center; color:#cbd5e1; }
+    .ibtn { width:36px; height:36px; border-radius:10px; background:var(--card); border:1px solid var(--bdr); display:inline-flex; align-items:center; justify-content:center; color:var(--txt); flex-shrink:0; }
     .main { flex:1; padding:12px 12px calc(86px + var(--sb)); display:flex; flex-direction:column; gap:10px; }
-    .nav { position:fixed; bottom:0; left:50%; transform:translateX(-50%); width:100%; max-width:480px; z-index:35; background:rgba(11,17,32,.97); border-top:1px solid var(--bdr); padding:6px 6px calc(7px + var(--sb)); display:grid; grid-template-columns:repeat(5,1fr); gap:4px; }
+    .nav { position:fixed; bottom:0; left:50%; transform:translateX(-50%); width:100%; max-width:480px; z-index:35; background:var(--nav); border-top:1px solid var(--bdr); padding:6px 6px calc(7px + var(--sb)); display:grid; grid-template-columns:repeat(5,1fr); gap:4px; }
     .nbtn { position:relative; display:flex; flex-direction:column; align-items:center; gap:3px; padding:6px 2px; border-radius:11px; color:var(--mut); font-size:10px; font-weight:700; }
     .nbtn.on { color:var(--sky); background:rgba(56,189,248,.14); }
     .nbtn svg { width:18px; height:18px; }
@@ -26,25 +40,25 @@
     .col { display:flex; flex-direction:column; gap:8px; } .row { display:flex; align-items:center; gap:6px; } .rb { display:flex; align-items:center; justify-content:space-between; gap:8px; } .wrap { flex-wrap:wrap; }
     .g2 { display:grid; grid-template-columns:repeat(2,1fr); gap:6px; } .g3 { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; } .g4 { display:grid; grid-template-columns:repeat(4,1fr); gap:5px; } .g5 { display:grid; grid-template-columns:repeat(5,1fr); gap:5px; } .g6 { display:grid; grid-template-columns:repeat(6,1fr); gap:4px; }
     .hid { display:none !important; } .st { font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:.05em; color:var(--mut); margin-top:2px; }
-    .xs { font-size:12px; } .xxs { font-size:11px; } .mut { color:var(--mut); } .sky { color:var(--sky); } .grn { color:var(--grn); } .amb { color:var(--amb); } .red { color:var(--red); } .pur { color:#d8b4fe; }
+    .xs { font-size:12px; } .xxs { font-size:11px; } .mut { color:var(--mut); } .sky { color:var(--sky); } .grn { color:var(--grn); } .amb { color:var(--amb); } .red { color:var(--red); } .pur { color:var(--pur); }
     .card { background:var(--card); border:1px solid var(--bdr); border-radius:14px; padding:11px; }
-    .c-err { border-color:rgba(239,68,68,.5); background:linear-gradient(180deg,rgba(239,68,68,.13),var(--card)); }
-    .c-wrn { border-color:rgba(245,158,11,.5); background:linear-gradient(180deg,rgba(245,158,11,.13),var(--card)); }
+    .c-err { border-color:rgba(239,68,68,.5); background:linear-gradient(180deg,rgba(239,68,68,.12),var(--card)); }
+    .c-wrn { border-color:rgba(245,158,11,.5); background:linear-gradient(180deg,rgba(245,158,11,.12),var(--card)); }
     .c-grn { border-color:rgba(16,185,129,.45); background:linear-gradient(180deg,rgba(16,185,129,.11),var(--card)); }
     .stat { background:var(--card); border:1px solid var(--bdr); border-radius:12px; padding:8px 10px; } .slbl { font-size:10px; color:var(--mut); font-weight:700; text-transform:uppercase; } .sval { font-size:15px; font-weight:800; margin-top:2px; }
     .bdg { display:inline-flex; align-items:center; gap:3px; padding:2px 7px; border-radius:99px; font-size:10px; font-weight:800; white-space:nowrap; }
-    .b-sky { background:rgba(56,189,248,.15); color:var(--sky); border:1px solid rgba(56,189,248,.35); } .b-pur { background:rgba(168,85,247,.16); color:#d8b4fe; border:1px solid rgba(168,85,247,.38); }
-    .b-grn { background:rgba(16,185,129,.16); color:#6ee7b7; border:1px solid rgba(16,185,129,.38); } .b-amb { background:rgba(245,158,11,.16); color:#fcd34d; border:1px solid rgba(245,158,11,.4); }
-    .b-red { background:rgba(239,68,68,.16); color:#fca5a5; border:1px solid rgba(239,68,68,.4); } .b-mut { background:rgba(148,163,184,.15); color:#cbd5e1; }
+    .b-sky { background:rgba(56,189,248,.14); color:var(--sky); border:1px solid rgba(56,189,248,.38); } .b-pur { background:rgba(168,85,247,.14); color:var(--pur); border:1px solid rgba(168,85,247,.38); }
+    .b-grn { background:rgba(16,185,129,.14); color:var(--grn); border:1px solid rgba(16,185,129,.38); } .b-amb { background:rgba(245,158,11,.15); color:var(--amb); border:1px solid rgba(245,158,11,.42); }
+    .b-red { background:rgba(239,68,68,.15); color:var(--red); border:1px solid rgba(239,68,68,.42); } .b-mut { background:rgba(148,163,184,.16); color:var(--mut); border:1px solid var(--bdr); }
     .btn { display:inline-flex; align-items:center; justify-content:center; gap:5px; min-height:34px; padding:0 10px; border-radius:10px; font-size:12px; font-weight:700; white-space:nowrap; }
     .btn:active { transform:scale(.97); } .bsm { min-height:28px; padding:0 8px; font-size:11px; border-radius:8px; } .blg { min-height:42px; width:100%; font-size:14px; font-weight:800; }
-    .bt-sky { background:var(--sky); color:#051e30; } .bt-skys { background:rgba(56,189,248,.14); color:var(--sky); border:1px solid rgba(56,189,248,.35); }
-    .bt-pur { background:rgba(168,85,247,.16); color:#e9d5ff; border:1px solid rgba(168,85,247,.42); }
-    .bt-grn { background:var(--grn); color:#032612; } .bt-grns { background:rgba(16,185,129,.15); color:#6ee7b7; border:1px solid rgba(16,185,129,.35); }
-    .bt-amb { background:var(--amb); color:#3b1802; } .bt-red { background:var(--red); color:#fff; } .bt-reds { background:rgba(239,68,68,.15); color:#fca5a5; border:1px solid rgba(239,68,68,.35); } .bt-gho { background:var(--deep); color:#cbd5e1; border:1px solid var(--bdr); }
+    .bt-sky { background:var(--sky); color:var(--sky-fg); } .bt-skys { background:rgba(56,189,248,.14); color:var(--sky); border:1px solid rgba(56,189,248,.38); }
+    .bt-pur { background:rgba(168,85,247,.14); color:var(--pur); border:1px solid rgba(168,85,247,.42); }
+    .bt-grn { background:var(--grn); color:#fff; } .bt-grns { background:rgba(16,185,129,.14); color:var(--grn); border:1px solid rgba(16,185,129,.38); }
+    .bt-amb { background:var(--amb); color:#fff; } .bt-red { background:var(--red); color:#fff; } .bt-reds { background:rgba(239,68,68,.13); color:var(--red); border:1px solid rgba(239,68,68,.38); } .bt-gho { background:var(--deep); color:var(--txt); border:1px solid var(--bdr); }
     .cp { display:inline-flex; align-items:center; gap:4px; padding:3px 8px; border-radius:8px; background:var(--deep); border:1px solid var(--bdr); font:700 12px ui-monospace,monospace; }
     .pbar { display:flex; gap:6px; overflow-x:auto; padding-bottom:2px; scrollbar-width:none; } .pbar::-webkit-scrollbar { display:none; }
-    .pill { height:29px; padding:0 11px; border-radius:99px; background:var(--card); border:1px solid var(--bdr); color:var(--mut); font-size:12px; font-weight:700; white-space:nowrap; flex-shrink:0; } .pill.on { background:var(--sky); border-color:var(--sky); color:#051e30; }
+    .pill { height:29px; padding:0 11px; border-radius:99px; background:var(--card); border:1px solid var(--bdr); color:var(--mut); font-size:12px; font-weight:700; white-space:nowrap; flex-shrink:0; } .pill.on { background:var(--sky); border-color:var(--sky); color:var(--sky-fg); }
     .seg { display:grid; grid-template-columns:1fr 1fr; gap:5px; background:var(--deep); padding:4px; border-radius:11px; border:1px solid var(--bdr); }
     .segb { height:32px; border-radius:8px; font-size:12px; font-weight:800; color:var(--mut); } .segb.on { background:var(--card); color:var(--sky); border:1px solid rgba(56,189,248,.4); }
     .lbl { display:block; font-size:11px; font-weight:700; color:var(--mut); margin-bottom:3px; }
@@ -53,34 +67,41 @@
     .inp:disabled,.cbtn:disabled,.sbtn:disabled,.btn:disabled { opacity:.4; cursor:not-allowed; }
     .chk { display:flex; align-items:center; justify-content:space-between; padding:8px 10px; background:var(--deep); border:1px solid var(--bdr); border-radius:10px; font-size:12px; font-weight:600; gap:8px; }
     .pbox { width:100%; text-align:left; background:var(--deep); border:1px solid var(--bdr); border-radius:10px; padding:8px 10px; display:flex; flex-direction:column; gap:5px; }
-    .trk { width:100%; height:6px; border-radius:99px; background:rgba(148,163,184,.16); overflow:hidden; } .fil { height:100%; border-radius:99px; }
-    .sle { width:100%; display:flex; align-items:center; justify-content:center; gap:5px; padding:9px 8px; border-radius:10px; background:rgba(56,189,248,.08); border:1px dashed rgba(56,189,248,.42); color:var(--sky); font-size:12px; font-weight:800; }
-    .slep { display:flex; align-items:center; justify-content:center; gap:4px; padding:9px 10px; border-radius:10px; background:rgba(168,85,247,.1); border:1px dashed rgba(168,85,247,.45); color:#e9d5ff; font-size:12px; font-weight:800; white-space:nowrap; }
+    .trk { width:100%; height:6px; border-radius:99px; background:rgba(148,163,184,.2); overflow:hidden; } .fil { height:100%; border-radius:99px; }
+    .sle { width:100%; display:flex; align-items:center; justify-content:center; gap:5px; padding:9px 8px; border-radius:10px; background:rgba(56,189,248,.09); border:1px dashed rgba(56,189,248,.45); color:var(--sky); font-size:12px; font-weight:800; }
+    .slep { display:flex; align-items:center; justify-content:center; gap:4px; padding:9px 10px; border-radius:10px; background:rgba(168,85,247,.11); border:1px dashed rgba(168,85,247,.45); color:var(--pur); font-size:12px; font-weight:800; white-space:nowrap; }
     .slf { padding:8px 10px; border-radius:10px; background:var(--deep); border:1px solid var(--bdr); }
-    .slf-p { border-color:rgba(168,85,247,.45); background:linear-gradient(90deg,rgba(168,85,247,.1),var(--deep)); }
-    .tbtn { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; padding:6px 3px; border-radius:10px; background:var(--deep); border:1.5px solid var(--bdr); text-align:center; }
+    .slf-p { border-color:rgba(168,85,247,.45); background:linear-gradient(90deg,rgba(168,85,247,.11),var(--deep)); }
+    .tbtn { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; padding:7px 4px; border-radius:10px; background:var(--deep); border:1.5px solid var(--bdr); text-align:center; }
     .tbtn.on,.cbtn.on { border-color:var(--sky); background:rgba(56,189,248,.15); color:var(--sky); }
-    .cbtn { height:29px; border-radius:8px; background:var(--deep); border:1px solid var(--bdr); color:#cbd5e1; font-size:11px; font-weight:700; padding:0 6px; }
+    .cbtn { height:30px; border-radius:8px; background:var(--deep); border:1px solid var(--bdr); color:var(--txt); font-size:11px; font-weight:700; padding:0 6px; }
     .sbtn { width:38px; height:38px; border-radius:10px; background:var(--deep); border:1px solid var(--bdr); font-size:18px; font-weight:800; color:var(--sky); flex-shrink:0; }
-    .ban { padding:8px 10px; border-radius:10px; background:rgba(56,189,248,.1); border:1px solid rgba(56,189,248,.35); font-size:12px; font-weight:700; line-height:1.42; }
-    .ban.lck { background:rgba(245,158,11,.12); border-color:rgba(245,158,11,.45); color:#fde68a; } .ban.grn { background:rgba(16,185,129,.12); border-color:rgba(16,185,129,.45); color:#a7f3d0; } .ban.purb { background:rgba(168,85,247,.13); border-color:rgba(168,85,247,.45); color:#e9d5ff; } .ban.err { background:rgba(239,68,68,.14); border-color:rgba(239,68,68,.5); color:#fca5a5; }
-    .qpta { width:100%; min-height:50px; padding:6px 8px; border-radius:8px; background:var(--deep); border:1px solid var(--bdr); font:12px/1.35 ui-monospace,monospace; resize:vertical; outline:none; }
-    .mbk { position:fixed; inset:0; z-index:60; background:rgba(2,6,23,.82); backdrop-filter:blur(3px); display:flex; align-items:flex-end; justify-content:center; }
+    .tdot { width:11px; height:11px; border-radius:50%; display:inline-block; vertical-align:middle; flex-shrink:0; }
+    .tdot-w { background:#f8fafc; border:1.5px solid #64748b; }
+    .ban { padding:8px 10px; border-radius:10px; background:rgba(56,189,248,.11); border:1px solid rgba(56,189,248,.38); font-size:12px; font-weight:700; line-height:1.42; }
+    .ban.lck { background:rgba(245,158,11,.13); border-color:rgba(245,158,11,.45); color:var(--amb); } .ban.grn { background:rgba(16,185,129,.12); border-color:rgba(16,185,129,.45); color:var(--grn); }
+    .ban.purb { background:rgba(168,85,247,.12); border-color:rgba(168,85,247,.45); color:var(--pur); } .ban.err { background:rgba(239,68,68,.13); border-color:rgba(239,68,68,.5); color:var(--red); }
+    .qpta { width:100%; min-height:54px; padding:6px 8px; border-radius:8px; background:var(--deep); border:1px solid var(--bdr); color:var(--txt); font:12px/1.35 ui-monospace,monospace; resize:vertical; outline:none; }
+    .qpta:focus { border-color:var(--sky); }
+    .mbk { position:fixed; inset:0; z-index:60; background:rgba(2,6,23,.76); backdrop-filter:blur(3px); display:flex; align-items:flex-end; justify-content:center; }
     .msht { width:100%; max-width:480px; max-height:92vh; overflow-y:auto; background:var(--card); border-top:1px solid var(--bdr); border-radius:18px 18px 0 0; padding:14px 14px calc(20px + var(--sb)); }
-    .tst { position:fixed; top:calc(58px + var(--st)); left:50%; transform:translate(-50%,-8px); z-index:80; background:#1e293b; border:1px solid #475569; color:#fff; padding:8px 12px; border-radius:12px; font-size:12px; font-weight:700; opacity:0; pointer-events:none; transition:.18s; max-width:92vw; }
+    .tst { position:fixed; top:calc(58px + var(--st)); left:50%; transform:translate(-50%,-8px); z-index:80; background:#0f172a; border:1px solid #334155; color:#fff; padding:8px 12px; border-radius:12px; font-size:12px; font-weight:700; opacity:0; pointer-events:none; transition:.18s; max-width:92vw; }
     .tst.on { opacity:1; transform:translate(-50%,0); }
     .emp { text-align:center; padding:22px 14px; background:var(--card); border:1px dashed var(--bdr); border-radius:14px; color:var(--mut); font-size:12px; }
   </style>
 </head>
 <body>
-  <!-- Main PWA Shell -->
+  <!-- SurfTrack Mobile-First PWA Shell -->
   <div class="app">
     <header class="hdr">
       <div class="row" style="min-width:0;">
         <div class="logo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1.4" fill="currentColor"/></svg></div>
         <div style="min-width:0;"><div style="font-size:15px;font-weight:800;">SurfTrack</div><div id="hdrSub" class="xxs mut" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Ready</div></div>
       </div>
-      <button class="ibtn" data-act="settings" aria-label="Settings"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+      <div class="row">
+        <button id="thmBtn" class="ibtn" data-act="theme-tog" title="Switch Theme" aria-label="Switch Theme">☀️</button>
+        <button class="ibtn" data-act="settings" aria-label="Settings"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+      </div>
     </header>
     <main id="main" class="main"></main>
     <nav class="nav">
@@ -98,33 +119,33 @@
   <script>
   (function () {
     'use strict';
-    // Storage key & core Surf4All rules (Strictly 3 buyer/personal slots per Globe SIM)
+    // Storage key, Surf4All rules & preserved Smart MB price table
     var KEY = 'surftrack_v5_data', GLOBE_MAX_SLOTS = 3, GLOBE_DENOMS = [1, 3, 5, 10], mem = {};
+    var MB_FIXED = { 50:2, 100:3, 200:4, 300:5, 500:6 };
     function safeGet(k) { try { if (window.localStorage) return window.localStorage.getItem(k); } catch (e) {} return mem[k] || null; }
     function safeSet(k, v) { mem[k] = String(v); try { if (window.localStorage) window.localStorage.setItem(k, String(v)); } catch (e) {} }
 
     var GCFG = { regular:{ lbl:'REGULAR · 9GB', gb:9, cost:99, d:7 }, heavy:{ lbl:'HEAVY · 50GB', gb:50, cost:199, d:7 } };
     var TIERS = {
-      t10:{ id:'t10', em:'🟢', sh:'₱10', sb:'/GB', per:true, r:10, fl:10, gb:1, bd:1, lck:false, nx:false },
-      t9: { id:'t9',  em:'🟡', sh:'₱9',  sb:'/GB (*)', per:true, r:9, fl:9, gb:1, bd:1, lck:false, nx:false },
-      t8: { id:'t8',  em:'🟣', sh:'₱8',  sb:'/GB (**)', per:true, r:8, fl:8, gb:1, bd:1, lck:false, nx:false },
-      t35:{ id:'t35', em:'🔵', sh:'₱35', sb:'5G·1D', per:false, r:0, fl:35, gb:5, bd:1, lck:true, nx:false },
-      t60:{ id:'t60', em:'⚪', sh:'₱60', sb:'10G·3D', per:false, r:0, fl:60, gb:10, bd:3, lck:true, nx:true },
-      t50:{ id:'t50', em:'🟠', sh:'₱50', sb:'10G·3D', per:false, r:0, fl:50, gb:10, bd:3, lck:true, nx:true }
+      t10:{ id:'t10', c:'#22c55e', sh:'₱10', sb:'/GB', per:true, r:10, fl:10, gb:1, bd:1, lck:false, nx:false },
+      t9: { id:'t9',  c:'#eab308', sh:'₱9',  sb:'/GB (*)', per:true, r:9, fl:9, gb:1, bd:1, lck:false, nx:false },
+      t8: { id:'t8',  c:'#a855f7', sh:'₱8',  sb:'/GB (**)', per:true, r:8, fl:8, gb:1, bd:1, lck:false, nx:false },
+      t35:{ id:'t35', c:'#3b82f6', sh:'₱35', sb:'5G·1D', per:false, r:0, fl:35, gb:5, bd:1, lck:true, nx:false },
+      t60:{ id:'t60', w:true,      sh:'₱60', sb:'10G·3D', per:false, r:0, fl:60, gb:10, bd:3, lck:true, nx:true },
+      t50:{ id:'t50', c:'#f97316', sh:'₱50', sb:'10G·3D', per:false, r:0, fl:50, gb:10, bd:3, lck:true, nx:true }
     };
     var TORD = ['t10','t9','t8','t35','t60','t50'];
     var LEG = { tier_10:'t10','10':'t10',g10:'t10',default:'t10',tier_9:'t9','9':'t9',y9:'t9','*':'t9',tier_8:'t8','8':'t8',p8:'t8','**':'t8',tier_35_5g1d:'t35','35':'t35',tier_60_10g3d:'t60','60':'t60',tier_50_10g3d:'t50','50':'t50','45':'t50' };
     var SMODES = {
-      gb10:{ id:'gb10', lb:'🟢 ₱10/GB', sb:'1,000 MB', k:'gb', r:10 }, gb9:{ id:'gb9', lb:'🟡 ₱9/GB', sb:'1,000 MB', k:'gb', r:9 },
-      ext:{ id:'ext', lb:'⏱️ Extend', sb:'100MB/d·₱3', k:'ext', mb:100, p:3 },
-      m50:{ id:'m50', lb:'50 MB', sb:'₱2', k:'mb', mb:50, p:2 }, m100:{ id:'m100', lb:'100 MB', sb:'₱3', k:'mb', mb:100, p:3 },
-      m200:{ id:'m200', lb:'200 MB', sb:'₱4', k:'mb', mb:200, p:4 }, m300:{ id:'m300', lb:'300 MB', sb:'₱5', k:'mb', mb:300, p:5 },
-      m500:{ id:'m500', lb:'500 MB', sb:'₱6', k:'mb', mb:500, p:6 }, cust:{ id:'cust', lb:'Custom', sb:'Any MB', k:'cust', mb:1000, p:10 }
+      gb10:{ id:'gb10', lb:'₱10/GB', sb:'1,000 MB', k:'gb', r:10, c:'#22c55e' },
+      gb9: { id:'gb9',  lb:'₱9/GB',  sb:'1,000 MB', k:'gb', r:9,  c:'#eab308' },
+      ext: { id:'ext',  lb:'⏱️ Extend', sb:'100MB·₱3', k:'ext', mb:100, p:3 },
+      cust:{ id:'cust', lb:'✏️ Custom', sb:'Any MB', k:'cust', mb:500, p:6 }
     };
-    var SMORD = ['gb10','gb9','ext','m50','m100','m200','m300','m500','cust'];
+    var SMORD = ['gb10','gb9','ext','cust'];
     var MON = { jan:0,january:0,feb:1,february:1,mar:2,march:2,apr:3,april:3,may:4,jun:5,june:5,jul:6,july:6,aug:7,august:7,sep:8,sept:8,september:8,oct:9,october:9,nov:10,november:10,dec:11,december:11 };
 
-    // General formatting & pricing helpers
+    // Formatting, tier dots & cumulative load cost accounting helpers
     function uid() { return 'i' + Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
     function r2(n) { return Math.round((Number(n)||0)*100)/100; }
     function esc(s) { return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
@@ -135,10 +156,32 @@
     function fMb(n) { return Math.max(0, Math.round(Number(n)||0)).toLocaleString('en-PH') + ' MB'; }
     function mbToGb(mb) { return r2((Number(mb)||0) / 1024); }
     function fDt(t) { var m = ms(t); return m ? new Date(m).toLocaleString('en-PH',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit',hour12:true}) : '—'; }
+    function fSdt(t) { var m = ms(t); return m ? new Date(m).toLocaleDateString('en-PH',{month:'short',day:'numeric'}) : 'Set'; }
     function toInp(t) { var d = new Date(ms(t)||Date.now()), p = function(x){return String(x).padStart(2,'0');}; return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'T'+p(d.getHours())+':'+p(d.getMinutes()); }
     function tDiff(t) { var m = ms(t); if (!m) return '—'; var df = m-Date.now(), a = Math.abs(df), mn = Math.floor(a/60000), h = Math.floor(mn/60), d = Math.floor(h/24); var s = d>0 ? (d+'d '+(h%24)+'h') : h>0 ? (h+'h '+(mn%60)+'m') : (Math.max(1,mn)+'m'); return df<0 ? (s+' ago') : ('in '+s); }
     function gTier(k) { var id = String(k||'t10'); return TIERS[id] || TIERS[LEG[id]] || TIERS.t10; }
-    function dots(a) { return (Array.isArray(a)&&a.length ? a : ['t10']).map(function(x){return gTier(x).em;}).join(''); }
+    function tDot(k) { var t = gTier(k); return t.w ? '<span class="tdot tdot-w"></span>' : '<span class="tdot" style="background:'+t.c+'"></span>'; }
+    function dots(a) { return '<span class="row" style="gap:3px;display:inline-flex;">'+(Array.isArray(a)&&a.length?a:['t10']).map(tDot).join('')+'</span>'; }
+    function simBal(s) { return Number(s.loadBalance!=null ? s.loadBalance : s.load) || 0; }
+    function setSimBal(s, v) { var n = Math.max(0, r2(v)); if ('loadBalance' in s) s.loadBalance = n; else s.load = n; if (n <= 0) s.loadCashCost = 0; }
+    function avgDisc(bal, cost) { var b = Number(bal)||0, c = Number(cost)||0; return b > 0 ? Math.max(0, r2((1 - c/b)*100)) : 0; }
+    function spendSimLoad(sim, amt) {
+      var a = Math.max(0, r2(amt)), bal = simBal(sim), cc = Math.max(0, Number(sim.loadCashCost)||0);
+      if (a <= 0) return 0;
+      if (bal <= 0) { setSimBal(sim, 0); return a; }
+      var ratio = cc / bal, take = Math.min(bal, a), cashUsed = r2(take * ratio);
+      if (a > bal) cashUsed = r2(cashUsed + (a - bal));
+      var rem = Math.max(0, r2(bal - a));
+      setSimBal(sim, rem);
+      sim.loadCashCost = rem <= 0 ? 0 : Math.max(0, r2(cc - Math.min(cc, r2(take * ratio))));
+      return cashUsed;
+    }
+    function expCls(t, hasLoad) {
+      var m = ms(t); if (!m) return 'b-mut';
+      var df = m - Date.now();
+      if (df <= 0) return hasLoad === false ? 'b-mut' : 'b-red';
+      return df <= 72*3600000 ? 'b-amb' : 'b-sky';
+    }
     function calcG(tid, rawGb, rawExt) {
       var t = gTier(tid), gb = t.lck ? t.gb : Math.max(0.5, r2(rawGb||1));
       var bd = t.per ? Math.max(1, Math.ceil(gb)) : t.bd, ed = t.nx ? 0 : Math.max(0, Math.floor(Number(rawExt)||0));
@@ -146,24 +189,32 @@
       return { t:t, gb:gb, bd:bd, ed:ed, bp:bp, ef:ef, tot:bp+ef, td:bd+ed };
     }
 
-    // Default 10-SIM Smart setup & initial demo seed
-    function defSmart() {
-      var a = [{ id:'sm_hub', name:'Smart Data Hub', number:'09123456700', role:'data', mb:73728, personalMb:0, cyclePersonalMb:0, load:25, disc:20, exp:hrs(600), cycStart:Date.now(), cycCost:479.2 }];
-      for (var i=1; i<=9; i++) a.push({ id:'sm_'+i, name:'Smart Load '+i, number:'0912345670'+i, role:'load', mb:0, personalMb:0, cyclePersonalMb:0, load:i<=3?500:0, disc:20, exp:null, cycStart:0, cycCost:0 });
+    // Blank & Demo Factories (for Clean Slate, Per-Network Reset, and Sample Demo)
+    function blankSmart() {
+      var a = [{ id:'sm_hub', name:'Smart Data Hub', number:'09123456700', role:'data', mb:0, personalMb:0, cyclePersonalMb:0, load:0, loadCashCost:0, lastDisc:20, exp:null, loadExpiry:null, cycStart:Date.now(), cycCost:0 }];
+      for (var i=1; i<=9; i++) a.push({ id:'sm_'+i, name:'Smart Load '+i, number:'0912345670'+i, role:'load', mb:0, personalMb:0, cyclePersonalMb:0, load:0, loadCashCost:0, lastDisc:20, exp:null, loadExpiry:null, cycStart:0, cycCost:0 });
       return a;
     }
-    function seedState() {
+    function demoSmart() {
+      var a = [{ id:'sm_hub', name:'Smart Data Hub', number:'09123456700', role:'data', mb:73728, personalMb:0, cyclePersonalMb:0, load:25, loadCashCost:20, lastDisc:20, exp:hrs(600), loadExpiry:hrs(360), cycStart:Date.now(), cycCost:479.2 }];
+      for (var i=1; i<=9; i++) {
+        var ld = i<=3 ? 500 : 0;
+        a.push({ id:'sm_'+i, name:'Smart Load '+i, number:'0912345670'+i, role:'load', mb:0, personalMb:0, cyclePersonalMb:0, load:ld, loadCashCost:r2(ld*0.8), lastDisc:20, exp:null, loadExpiry:ld>0?hrs(i===1?48:720):null, cycStart:0, cycCost:0 });
+      }
+      return a;
+    }
+    function seedState(theme) {
       return {
         backupAt:null, bonusGbReclaimed:1.5,
-        cfg:{ glbDisc:0, personalPhone:'My Personal SIM', ditoCost:7, ditoStock:0 },
-        smart:defSmart(),
+        cfg:{ theme:theme||'midnight', personalPhone:'My Personal SIM', ditoCost:7, ditoStock:0 },
+        smart:demoSmart(),
         sims:[
-          { id:'g1', name:'Sample Regular 1', number:'09123456781', type:'regular', active:true, gbBalance:4.5, bonusGb:1.5, personalGb:0, loadBalance:400, promoExpiresAt:hrs(10), cycleStart:hrs(-90), preAppAdj:0, customCost:null,
+          { id:'g1', name:'Sample Regular 1', number:'09123456781', type:'regular', active:true, gbBalance:4.5, bonusGb:1.5, personalGb:0, loadBalance:300, loadCashCost:240, lastDisc:20, promoExpiresAt:hrs(10), loadExpiry:hrs(720), cycleStart:hrs(-90), cycleCost:99, preAppAdj:0, customCost:null,
             buyers:[
               { id:'b1', number:'09123456789', gb:1, usedGb:0, expiresAt:hrs(-1), circles:['t9','t8'], totalPaid:17, extDays:0, extFee:0, noExt:false, personal:false },
               { id:'b2', number:'09123456788', gb:3, usedGb:0, expiresAt:hrs(0.75), circles:['t10'], totalPaid:36, extDays:2, extFee:6, noExt:false, personal:false }
             ] },
-          { id:'g2', name:'Sample Heavy 1', number:'09123456782', type:'heavy', active:true, gbBalance:30, bonusGb:0, personalGb:0, loadBalance:400, promoExpiresAt:hrs(120), cycleStart:hrs(-36), preAppAdj:0, customCost:null,
+          { id:'g2', name:'Sample Heavy 1', number:'09123456782', type:'heavy', active:true, gbBalance:30, bonusGb:0, personalGb:0, loadBalance:400, loadCashCost:320, lastDisc:20, promoExpiresAt:hrs(120), loadExpiry:null, cycleStart:hrs(-36), cycleCost:159.2, preAppAdj:0, customCost:null,
             buyers:[
               { id:'b3', number:'09123456787', gb:10, usedGb:0, expiresAt:hrs(55), circles:['t60'], totalPaid:60, extDays:0, extFee:0, noExt:true, personal:false },
               { id:'b4', number:'09123456786', gb:5, usedGb:0, expiresAt:hrs(18), circles:['t35'], totalPaid:35, extDays:0, extFee:0, noExt:false, personal:false }
@@ -176,16 +227,18 @@
       };
     }
 
-    // Backward-compatible state migration for surftrack_v5_data
+    // Backward-compatible surftrack_v5_data migration (preserving theme, cumulative cost pools & expiries)
     function migrateState(raw) {
       if (!raw || typeof raw!=='object' || !Array.isArray(raw.sims)) return seedState();
       var rc = raw.cfg || raw.settings || {};
       var dCost = raw.dito && !isNaN(Number(raw.dito.defaultCostPerGb)) ? Number(raw.dito.defaultCostPerGb) : (rc.ditoCost!=null ? Number(rc.ditoCost) : 7);
-      var glbDisc = rc.glbDisc!=null ? Number(rc.glbDisc) : (rc.globeDisc!=null ? Number(rc.globeDisc) : (rc.useDiscountCost ? (100-(Number(rc.defLoadPct)||80)) : 0));
+      var legGlbDisc = rc.glbDisc!=null ? Number(rc.glbDisc) : (rc.globeDisc!=null ? Number(rc.globeDisc) : 0);
+      var theme = (rc.theme === 'daylight' || raw.theme === 'daylight') ? 'daylight' : 'midnight';
       var myPh = String(rc.personalPhone || rc.myPhone || 'My Personal SIM').trim() || 'My Personal SIM';
       var totB = 0;
       var sims = raw.sims.map(function (s, idx) {
         s = s || {};
+        var tp = s.type==='heavy' ? 'heavy' : 'regular';
         var act = typeof s.active==='boolean' ? s.active : (s.status ? s.status==='active' : true);
         var rl = Array.isArray(s.buyers) ? s.buyers : (Array.isArray(s.slots) ? s.slots : []);
         var buyers = [];
@@ -205,29 +258,36 @@
           });
         });
         var sb = Math.max(0, r2(s.bonusGb!=null ? s.bonusGb : s.reclaimedGb)); totB = r2(totB + sb);
+        var lb = Math.max(0, r2(s.loadBalance!=null ? s.loadBalance : s.load));
+        var sDisc = s.discPct!=null ? Number(s.discPct) : (s.lastDisc!=null ? Number(s.lastDisc) : legGlbDisc);
+        var lcc = lb <= 0 ? 0 : (s.loadCashCost!=null && !isNaN(Number(s.loadCashCost)) ? Math.max(0, r2(s.loadCashCost)) : r2(lb * (1 - Math.min(90,Math.max(0,sDisc))/100)));
         var cc = s.customCost!=null ? s.customCost : s.customCycleCost;
+        var cycC = (s.cycleCost!=null && !isNaN(Number(s.cycleCost))) ? Math.max(0, r2(s.cycleCost)) : (act ? r2(GCFG[tp].cost * (1 - Math.min(90,Math.max(0,legGlbDisc))/100)) : 0);
         return {
           id:String(s.id||('g_'+idx)), name:String(s.name||('Globe SIM '+(idx+1))), number:String(s.number||s.phone||'09123456780'),
-          type:s.type==='heavy'?'heavy':'regular', active:act,
-          gbBalance:Math.max(0, r2(s.gbBalance!=null ? s.gbBalance : (s.gb!=null ? s.gb : s.remainingGb))),
-          bonusGb:sb, personalGb:Math.max(0, r2(s.personalGb)), loadBalance:Math.max(0, r2(s.loadBalance!=null ? s.loadBalance : s.load)),
+          type:tp, active:act, gbBalance:Math.max(0, r2(s.gbBalance!=null ? s.gbBalance : (s.gb!=null ? s.gb : s.remainingGb))),
+          bonusGb:sb, personalGb:Math.max(0, r2(s.personalGb)), loadBalance:lb, loadCashCost:lcc,
+          lastDisc:Math.min(90, Math.max(0, r2(s.lastDisc!=null ? s.lastDisc : sDisc))),
           promoExpiresAt:ms(s.promoExpiresAt!=null ? s.promoExpiresAt : (s.promoExpiry!=null ? s.promoExpiry : s.expiresAt)) || (act?hrs(168):null),
-          cycleStart:ms(s.cycleStart)||0, preAppAdj:r2(s.preAppAdj!=null ? s.preAppAdj : (s.cycleAdj||s.cycleAdjust||0)),
+          loadExpiry:ms(s.loadExpiry!=null ? s.loadExpiry : s.loadExp),
+          cycleStart:ms(s.cycleStart)||0, cycleCost:cycC, preAppAdj:r2(s.preAppAdj!=null ? s.preAppAdj : (s.cycleAdj||s.cycleAdjust||0)),
           customCost:(cc!==null && cc!=='' && cc!==undefined && !isNaN(Number(cc))) ? Math.max(0,r2(cc)) : null, buyers:buyers
         };
       });
       var rawSm = Array.isArray(raw.smart) ? raw.smart : (Array.isArray(raw.smartSims) ? raw.smartSims : null);
       var smart = rawSm && rawSm.length ? rawSm.map(function (sm, i) {
-        var disc = sm.disc!=null ? Number(sm.disc) : (sm.loadCostRatio!=null ? Math.round((1-Number(sm.loadCostRatio))*100) : 20);
+        var disc = sm.lastDisc!=null ? Number(sm.lastDisc) : (sm.disc!=null ? Number(sm.disc) : (sm.discPct!=null ? Number(sm.discPct) : 20));
+        var ld = Math.max(0, r2(sm.load!=null ? sm.load : sm.loadBalance));
+        var lcc = ld <= 0 ? 0 : (sm.loadCashCost!=null && !isNaN(Number(sm.loadCashCost)) ? Math.max(0, r2(sm.loadCashCost)) : r2(ld * (1 - Math.min(90,Math.max(0,disc))/100)));
         return {
           id:String(sm.id||('sm_'+i)), name:String(sm.name||(i===0?'Smart Data Hub':'Smart Load '+i)), number:String(sm.number||sm.phone||'09123456700'),
           role:sm.role==='data'?'data':'load', mb:Math.max(0, Math.round(Number(sm.mb!=null?sm.mb:sm.mbBalance)||0)),
           personalMb:Math.max(0, Math.round(Number(sm.personalMb)||0)), cyclePersonalMb:Math.max(0, Math.round(Number(sm.cyclePersonalMb!=null?sm.cyclePersonalMb:sm.personalMb)||0)),
-          load:Math.max(0, r2(sm.load!=null?sm.load:sm.loadBalance)), disc:Math.min(90, Math.max(0, r2(disc))),
-          exp:ms(sm.exp!=null?sm.exp:sm.promoExpiresAt), cycStart:ms(sm.cycStart!=null?sm.cycStart:sm.cycleStart)||0,
-          cycCost:Math.max(0, r2(sm.cycCost!=null?sm.cycCost:sm.cycleCost))
+          load:ld, loadCashCost:lcc, lastDisc:Math.min(90, Math.max(0, r2(disc))),
+          exp:ms(sm.exp!=null?sm.exp:sm.promoExpiresAt), loadExpiry:ms(sm.loadExpiry!=null?sm.loadExpiry:sm.loadExp),
+          cycStart:ms(sm.cycStart!=null?sm.cycStart:sm.cycleStart)||0, cycCost:Math.max(0, r2(sm.cycCost!=null?sm.cycCost:sm.cycleCost))
         };
-      }) : defSmart();
+      }) : demoSmart();
       if (!smart.some(function(x){return x.role==='data';}) && smart.length) smart[0].role = 'data';
       var rawLed = Array.isArray(raw.ledger) ? raw.ledger : (Array.isArray(raw.sales) ? raw.sales : []), ledB = 0;
       var ledger = rawLed.map(function (x) {
@@ -245,53 +305,65 @@
       }).filter(Boolean);
       return {
         backupAt:ms(raw.backupAt||raw.lastBackupAt), bonusGbReclaimed:Math.max(r2(raw.bonusGbReclaimed), totB, ledB),
-        cfg:{ glbDisc:Math.max(0,r2(glbDisc)), personalPhone:myPh, ditoCost:Math.max(0,r2(dCost)), ditoStock:Math.max(0,r2(rc.ditoStock)) },
+        cfg:{ theme:theme, personalPhone:myPh, ditoCost:Math.max(0,r2(dCost)), ditoStock:Math.max(0,r2(rc.ditoStock)) },
         smart:smart, sims:sims, ledger:ledger
       };
     }
 
     var state = seedState();
     function save() { safeSet(KEY, JSON.stringify(state)); }
-    var ui = { tab:'action', slQ:'', sSort:'open', gFlt:'all', simQ:'', smSeg:'smart', salesNet:'all', salesPer:'all', tier:'t10', buyMode:'buyer', syncMode:'match', smMode:'gb10', dtRate:'10', arm:false };
+    function applyTheme() {
+      var dl = state.cfg && state.cfg.theme === 'daylight';
+      document.documentElement.setAttribute('data-theme', dl ? 'daylight' : 'midnight');
+      var mt = document.getElementById('metaTheme'); if (mt) mt.setAttribute('content', dl ? '#f1f5f9' : '#0b1120');
+      var tb = document.getElementById('thmBtn'); if (tb) tb.textContent = dl ? '🌙' : '☀️';
+    }
+
+    var ui = { tab:'action', slQ:'', sSort:'open', gFlt:'all', simQ:'', smSeg:'smart', salesNet:'all', salesPer:'all', tier:'t10', buyMode:'buyer', syncMode:'match', smMode:'gb10', smBatch:[], dtRate:'10', ldChip:'20' };
 
     function simOpen(s) { return s.active ? Math.max(0, GLOBE_MAX_SLOTS - s.buyers.length) : 0; }
-    function simAlloc(s) { return r2(s.buyers.reduce(function(a,b){return a+(Number(b.gb)||0);},0)); }
     function simReserved(s) { return r2(s.buyers.reduce(function(a,b){return a+Math.max(0,(Number(b.gb)||0)-(Number(b.usedGb)||0));},0)); }
     function hubSim() { return state.smart.find(function(s){return s.role==='data';}) || state.smart[0]; }
-    function smMbVal(h, mb) { var rt = 1 - ((h&&h.disc!=null?h.disc:20)/100); return r2((Number(mb)||0) * ((599*rt)/73728)); }
+    function smMbShare(h, mb) { var base = h && h.cycCost > 0 ? h.cycCost : 599*(1 - avgDisc(h?h.load:0, h?h.loadCashCost:0)/100 || 0.8); return r2((Number(mb)||0) * (base / 73728)); }
+    function smFeeCost(h, fee) { var b = simBal(h); return r2((Number(fee)||0) * (b > 0 ? (h.loadCashCost / b) : 0.8)); }
     function ditoTodayCnt() { var d = new Date(); d.setHours(0,0,0,0); var t0 = d.getTime(); return state.ledger.filter(function(x){return x.net==='dito'&&x.kind==='dito_sale'&&x.date>=t0;}).length; }
 
-    // Per-SIM P&L calculations
+    // Per-SIM P&L calculations using actual blended loadCashCost
     function gPnl(sim) {
-      var c = GCFG[sim.type]||GCFG.regular, mult = 1 - Math.min(90,Math.max(0,state.cfg.glbDisc||0))/100;
-      var stdC = r2(c.cost*mult), cs = sim.cycleStart||0, cS = 0, cE = 0, cP = 0, aS = 0, ren = 0;
+      var c = GCFG[sim.type]||GCFG.regular, cs = sim.cycleStart||0, cS = 0, cE = 0, cP = 0, aS = 0, aRenCost = 0, ren = 0;
       state.ledger.forEach(function(x){
         if (x.net!=='globe' || (x.simId ? x.simId!==sim.id : x.simName!==sim.name)) return;
         if (x.kind==='sale'||x.kind==='topup') { aS += x.amount; if (x.date>=cs) { cS += x.amount; cE += x.extFee; } }
         else if (x.kind==='personal' && x.date>=cs) cP = r2(cP + x.gb);
-        else if (x.kind==='renew') ren++;
+        else if (x.kind==='renew') { ren++; aRenCost += (x.cost||c.cost); }
       });
-      var rev = r2(cS+(sim.preAppAdj||0)), cost = sim.customCost!=null ? sim.customCost : ((sim.active||rev>0)?stdC:0);
+      var rev = r2(cS+(sim.preAppAdj||0));
+      var autoCost = sim.cycleCost!=null && sim.cycleCost>0 ? sim.cycleCost : ((sim.active||rev>0) ? c.cost : 0);
+      var cost = sim.customCost!=null ? sim.customCost : autoCost;
       var net = r2(rev-cost), trk = sim.active||cost>0||rev>0, def = trk && net<0, need = def ? r2(Math.abs(net)) : 0;
       var pct = cost>0 ? Math.min(100,Math.round((rev/cost)*100)) : (rev>0?100:0);
-      var aCost = r2(Math.max(trk?1:0,ren)*(sim.customCost!=null?sim.customCost:stdC));
-      return { rev:rev, cost:cost, net:net, ext:cE, cPers:cP, def:def, prf:trk&&net>=0, need:need, pct:pct, aNet:r2(aS+(sim.preAppAdj||0)-aCost) };
+      var totCost = ren > 0 ? r2(aRenCost) : cost;
+      return { rev:rev, cost:cost, net:net, ext:cE, cPers:cP, def:def, prf:trk&&net>=0, need:need, pct:pct, aNet:r2(aS+(sim.preAppAdj||0)-totCost) };
     }
     function smHubPnl(h) {
       if (!h) return { rev:0, cost:0, net:0, def:false, need:0, pct:0, pMb:0, pGb:0, pVal:0 };
-      var ratio = 1-(h.disc||20)/100, rev = 0, fc = 0;
-      state.ledger.forEach(function(x){ if (x.net==='smart'&&x.simId===h.id&&(x.kind==='sm_data'||x.kind==='smart_data')&&x.date>=(h.cycStart||0)) { rev += x.amount; fc += x.fee*ratio; } });
+      var rev = 0, fc = 0;
+      state.ledger.forEach(function(x){
+        if (x.net==='smart'&&x.simId===h.id&&(x.kind==='sm_data'||x.kind==='smart_data')&&x.date>=(h.cycStart||0)) {
+          rev += x.amount; fc += (x.feeCost!=null ? x.feeCost : smFeeCost(h, x.fee));
+        }
+      });
       var cost = r2((h.cycCost||0)+fc), net = r2(rev-cost), def = cost>0 && net<0, cMb = h.cyclePersonalMb||0;
-      return { rev:r2(rev), cost:cost, net:net, def:def, need:def?r2(Math.abs(net)):0, pct:cost>0?Math.min(100,Math.round((rev/cost)*100)):100, pMb:cMb, pGb:mbToGb(cMb), pVal:smMbVal(h,cMb) };
+      return { rev:r2(rev), cost:cost, net:net, def:def, need:def?r2(Math.abs(net)):0, pct:cost>0?Math.min(100,Math.round((rev/cost)*100)):100, pMb:cMb, pGb:mbToGb(cMb), pVal:smMbShare(h,cMb) };
     }
 
     var tmr = null;
-    function toast(msg) { var el = document.getElementById('toast'); if (!el) return; el.textContent = msg; el.classList.add('on'); clearTimeout(tmr); tmr = setTimeout(function(){el.classList.remove('on');}, 2200); }
+    function toast(msg) { var el = document.getElementById('toast'); if (!el) return; el.textContent = msg; el.classList.add('on'); clearTimeout(tmr); tmr = setTimeout(function(){el.classList.remove('on');}, 2300); }
     function copyTxt(v) { try { var t = document.createElement('textarea'); t.value = v; t.style.position='fixed'; t.style.opacity='0'; document.body.appendChild(t); t.select(); document.execCommand('copy'); document.body.removeChild(t); toast('Copied '+v); } catch (e) { toast(v); } }
-    function openM(tit, sub, body) { ui.arm = false; var m = document.getElementById('modal'); m.innerHTML = '<div class="msht"><div class="rb" style="margin-bottom:10px;"><div><div style="font-size:15px;font-weight:800;">'+esc(tit)+'</div>'+(sub?'<div class="xxs mut">'+sub+'</div>':'')+'</div><button class="ibtn" data-act="close">✕</button></div>'+body+'</div>'; m.classList.remove('hid'); }
+    function openM(tit, sub, body) { var m = document.getElementById('modal'); m.innerHTML = '<div class="msht"><div class="rb" style="margin-bottom:10px;"><div><div style="font-size:15px;font-weight:800;">'+esc(tit)+'</div>'+(sub?'<div class="xxs mut">'+sub+'</div>':'')+'</div><button class="ibtn" data-act="close">✕</button></div>'+body+'</div>'; m.classList.remove('hid'); }
     function closeM() { var m = document.getElementById('modal'); m.classList.add('hid'); m.innerHTML = ''; }
 
-    // Quick Paste auto-parser for Globe buyer orders
+    // Parsers: Globe Quick Paste & Smart 808 Multi-Line Bulk Paste (09=₱10/GB, 9=₱9/GB, 50-500MB fixed tiers)
     function parseQP(txt, baseMs) {
       var o = { num:null, gb:null, tier:null, exp:null, ext:null }; if (!txt) return o;
       var pm = txt.match(/(?:\+?63|0)(9\d{9})\b/); if (pm) o.num = '0'+pm[1];
@@ -315,18 +387,51 @@
       return o;
     }
 
+    function calcSmartMbPrice(mb, ratePerGb) {
+      var m = Math.max(0, Math.round(Number(mb)||0)), rt = ratePerGb || 10;
+      if (MB_FIXED[m] != null) return { price:MB_FIXED[m], tag:m===100?'Ext·₱3':'Tier·₱'+MB_FIXED[m], mode:m===100?'ext':'cust' };
+      var wholeGb = Math.floor(m / 1000), rem = m % 1000;
+      if (wholeGb > 0 && rem === 0) return { price:wholeGb * rt, tag:(rt===9?'9·₱9/G':'09·₱10/G'), mode:rt===9?'gb9':'gb10' };
+      if (wholeGb > 0 && MB_FIXED[rem] != null) return { price:wholeGb * rt + MB_FIXED[rem], tag:wholeGb+'G+'+rem+'M', mode:'cust' };
+      return { price:Math.max(2, Math.round((m/1000)*rt)), tag:'Custom', mode:'cust' };
+    }
+
+    function parseSmartBulk(txt) {
+      if (!txt) return [];
+      var rows = [];
+      txt.split(/\r?\n/).forEach(function (line) {
+        var ln = line.trim(); if (!ln) return;
+        var pm = ln.match(/(?:^|\D)(09\d{9}|9\d{9})(?!\d)/); if (!pm) return;
+        var rawPh = pm[1], hasZero = rawPh.charAt(0) === '0', normPh = hasZero ? rawPh : ('0' + rawPh);
+        var rest = ln.slice(pm.index + pm[0].length);
+        var mm = rest.match(/(\d+(?:\.\d+)?)\s*(mb|gb|m|g)?\b/i); if (!mm) return;
+        var val = parseFloat(mm[1]), unit = (mm[2]||'mb').toLowerCase();
+        var mb = (unit==='gb'||unit==='g') ? Math.round(val*1000) : Math.round(val);
+        if (mb <= 0) return;
+        var rate = hasZero ? 10 : 9, pr = calcSmartMbPrice(mb, rate);
+        rows.push({ id:uid(), raw:rawPh, phone:normPh, rate:rate, mb:mb, price:pr.price, fee:1, tag:pr.tag, mode:pr.mode });
+      });
+      return rows;
+    }
+
+    // Unified Action Alerts (including Globe & Smart near-expiry / expired Load alerts)
     function alerts() {
-      var now = Date.now(), eb = [], sb = [], es = [], sm = [];
+      var now = Date.now(), eb = [], sb = [], es = [], sm = [], le = [];
       state.sims.forEach(function(s){
         if ((s.active||s.buyers.length>0) && s.promoExpiresAt && s.promoExpiresAt-now <= 86400000) es.push({ s:s });
+        if (s.loadBalance > 0 && s.loadExpiry && s.loadExpiry-now <= 72*3600000) le.push({ net:'globe', id:s.id, name:s.name, load:s.loadBalance, exp:s.loadExpiry });
         s.buyers.forEach(function(b){ if (b.personal) return; var df = b.expiresAt-now; if (df<=0) eb.push({ s:s, b:b }); else if (df<=7200000) sb.push({ s:s, b:b }); });
       });
       var h = hubSim();
       if (h) {
         if (h.load < 5) sm.push({ k:'load', h:h, msg:'Hub Regular Load low ('+php(h.load,true)+') — need ₱1/tx fee' });
-        if (h.mb < 2048) sm.push({ k:'mb', h:h, msg:'Hub Data low ('+fGb(mbToGb(h.mb))+' / '+fMb(h.mb)+' left)' });
+        if (h.mb < 2048 && (h.exp || h.cycCost > 0)) sm.push({ k:'mb', h:h, msg:'Hub Data low ('+fGb(mbToGb(h.mb))+' / '+fMb(h.mb)+' left)' });
+        if (h.exp && h.exp-now <= 72*3600000) sm.push({ k:'pexp', h:h, msg:'Hub All Data 599 Promo '+(h.exp<=now?'expired ':'ends ')+tDiff(h.exp) });
       }
-      return { eb:eb, es:es, sb:sb, sm:sm, tot:eb.length+es.length+sm.length };
+      state.smart.forEach(function(s){
+        if (s.load > 0 && s.loadExpiry && s.loadExpiry-now <= 72*3600000) le.push({ net:'smart', id:s.id, name:s.name, role:s.role, load:s.load, exp:s.loadExpiry });
+      });
+      return { eb:eb, es:es, sb:sb, sm:sm, le:le, tot:eb.length+es.length+sm.length+le.length };
     }
 
     function bRow(s, b, now) {
@@ -336,29 +441,34 @@
           '<div class="rb" style="margin-top:5px;"><span class="xs mut">👤 <strong style="color:var(--txt)">'+fGb(b.gb)+'</strong>'+uTag+' · ₱0 · '+esc(fDt(b.expiresAt))+'</span><div class="row"><button class="btn bsm bt-pur" data-act="m-buy" data-s="'+esc(s.id)+'" data-b="'+esc(b.id)+'" data-mode="personal">+ Add GB</button><button class="btn bsm bt-gho" data-act="m-rmbuyer" data-s="'+esc(s.id)+'" data-b="'+esc(b.id)+'">Remove</button></div></div></div>';
       }
       var ex = b.expiresAt <= now;
-      return '<div class="slf" style="'+(ex?'border-color:rgba(239,68,68,.55)':'')+'"><div class="rb"><div class="row wrap"><span>'+dots(b.circles)+'</span><button class="cp" data-act="copy" data-v="'+esc(b.number)+'">'+esc(b.number)+' 📋</button>'+(b.noExt?'<span class="bdg b-amb">10G·3D NO EXT</span>':(b.extDays>0?'<span class="bdg b-sky">+'+b.extDays+'d</span>':''))+'</div><span class="bdg '+(ex?'b-red':'b-grn')+'">'+esc(tDiff(b.expiresAt))+'</span></div>' +
+      return '<div class="slf" style="'+(ex?'border-color:rgba(239,68,68,.55)':'')+'"><div class="rb"><div class="row wrap">'+dots(b.circles)+'<button class="cp" data-act="copy" data-v="'+esc(b.number)+'">'+esc(b.number)+' 📋</button>'+(b.noExt?'<span class="bdg b-amb">10G·3D NO EXT</span>':(b.extDays>0?'<span class="bdg b-sky">+'+b.extDays+'d</span>':''))+'</div><span class="bdg '+(ex?'b-red':'b-grn')+'">'+esc(tDiff(b.expiresAt))+'</span></div>' +
         '<div class="rb" style="margin-top:5px;"><span class="xs mut"><strong style="color:var(--txt)">'+fGb(b.gb)+'</strong>'+uTag+' · '+php(b.totalPaid)+' · '+esc(fDt(b.expiresAt))+'</span><div class="row">'+(!b.noExt?'<button class="btn bsm bt-skys" data-act="m-buy" data-s="'+esc(s.id)+'" data-b="'+esc(b.id)+'">+ Top-Up</button>':'')+'<button class="btn bsm bt-reds" data-act="m-rmbuyer" data-s="'+esc(s.id)+'" data-b="'+esc(b.id)+'">Remove</button></div></div></div>';
     }
 
     function openSlotBtns(s) {
       if (simOpen(s) <= 0) return '';
       var n = s.buyers.length + 1;
-      return '<div class="row" style="margin-top:2px;"><button class="sle" style="flex:1;" data-act="m-buy" data-s="'+esc(s.id)+'" data-mode="buyer">+ Sell Data to Slot ('+n+'/3)</button><button class="slep" data-act="m-buy" data-s="'+esc(s.id)+'" data-mode="personal">👤 Personal</button></div>';
+      return '<div class="row" style="margin-top:2px;"><button class="sle" style="flex:1;" data-act="m-buy" data-s="'+esc(s.id)+'" data-mode="buyer">+ Sell Data to Slot ('+n+'/3)</button><button class="slep" data-act="m-buy" data-s="'+esc(s.id)+'" data-mode="personal">👤 Personal Slot</button></div>';
     }
 
-    // Tab views
+    // Tab Views
     function vAction(al) {
       if (!al.tot && !al.sb.length) {
         var op = state.sims.reduce(function(a,s){return a+simOpen(s);},0), h = hubSim();
-        return '<div class="card c-grn" style="text-align:center;padding:24px 14px;"><div style="font-size:28px;">✅</div><div style="font-size:16px;font-weight:800;margin-top:4px;">All Clear — Nothing Urgent!</div><div class="xs mut" style="margin:4px 0 12px;">'+op+' open Globe slots · Smart Hub: '+(h?fGb(mbToGb(h.mb)):'0 GB')+' · 🎁 +'+fGb(state.bonusGbReclaimed)+' bonus</div><div class="g3"><button class="btn bt-sky" data-act="tab" data-v="slots">Open Slots</button><button class="btn bt-skys" data-act="tab" data-v="sims">Sync SIMs</button><button class="btn bt-grns" data-act="tab" data-v="smart">Smart/DITO</button></div></div>';
+        return '<div class="card c-grn" style="text-align:center;padding:24px 14px;"><div style="font-size:28px;">✅</div><div style="font-size:16px;font-weight:800;margin-top:4px;">All Clear — Nothing Urgent!</div><div class="xs mut" style="margin:4px 0 12px;">'+op+' open Globe slots · Smart Hub: '+(h?fGb(mbToGb(h.mb)):'0 GB')+' · 🎁 +'+fGb(state.bonusGbReclaimed)+' bonus</div><div class="g3"><button class="btn bt-sky" data-act="tab" data-v="slots">Open Slots</button><button class="btn bt-skys" data-act="tab" data-v="sims">Globe SIMs</button><button class="btn bt-grns" data-act="tab" data-v="smart">Smart/DITO</button></div></div>';
       }
       var o = '';
       if (al.eb.length) o += '<div class="st">🔴 EXPIRED BUYERS — REMOVE IN GLOBEONE ('+al.eb.length+')</div>' + al.eb.map(function(x){
         return '<div class="card c-err"><div class="rb"><button class="cp" data-act="copy" data-v="'+esc(x.b.number)+'">'+esc(x.b.number)+' 📋</button><span class="bdg b-red">Expired '+esc(tDiff(x.b.expiresAt))+'</span></div><div class="rb" style="margin-top:8px;"><div class="xs"><strong>'+esc(x.s.name)+'</strong> <span class="mut">('+esc(x.s.number)+')</span><div class="mut">'+dots(x.b.circles)+' · '+fGb(x.b.gb)+' · '+php(x.b.totalPaid)+'</div></div><button class="btn bt-red" data-act="m-rmbuyer" data-s="'+esc(x.s.id)+'" data-b="'+esc(x.b.id)+'">Removed</button></div></div>';
       }).join('');
-      if (al.es.length) o += '<div class="st">⚠️ SIM PROMOS EXPIRING &lt; 24H ('+al.es.length+')</div>' + al.es.map(function(x){
+      if (al.es.length) o += '<div class="st">⚠️ GLOBE PROMOS EXPIRING &lt; 24H ('+al.es.length+')</div>' + al.es.map(function(x){
         var p = gPnl(x.s), c = GCFG[x.s.type], risk = r2(x.s.gbBalance + simReserved(x.s));
-        return '<div class="card c-wrn"><div class="rb"><div class="row wrap"><strong>'+esc(x.s.name)+'</strong><span class="bdg '+(x.s.type==='heavy'?'b-pur':'b-sky')+'">'+c.lbl+'</span></div><span class="bdg b-amb">'+esc(tDiff(x.s.promoExpiresAt))+'</span></div><div class="rb" style="margin-top:8px;"><div class="xs mut"><div>'+esc(x.s.number)+' · '+(p.def?'<span class="amb">Need '+php(p.need)+'</span>':'<span class="grn">+'+php(p.net)+'</span>')+'</div><div>GB at risk: <strong class="amb">'+fGb(risk)+'</strong> · Load: <strong class="sky">'+php(x.s.loadBalance)+'</strong></div></div><button class="btn bt-amb" data-act="renew" data-s="'+esc(x.s.id)+'">Renew +'+c.gb+'GB (₱'+c.cost+')</button></div></div>';
+        return '<div class="card c-wrn"><div class="rb"><div class="row wrap"><strong>'+esc(x.s.name)+'</strong><span class="bdg '+(x.s.type==='heavy'?'b-pur':'b-sky')+'">'+c.lbl+'</span></div><span class="bdg b-amb">'+esc(tDiff(x.s.promoExpiresAt))+'</span></div><div class="rb" style="margin-top:8px;"><div class="xs mut"><div>'+esc(x.s.number)+' · '+(p.def?'<span class="amb">Need '+php(p.need,true)+'</span>':'<span class="grn">+'+php(p.net,true)+'</span>')+'</div><div>GB at risk: <strong class="amb">'+fGb(risk)+'</strong> · Load: <strong class="sky">'+php(x.s.loadBalance)+'</strong></div></div><button class="btn bt-amb" data-act="renew" data-s="'+esc(x.s.id)+'">Renew +'+c.gb+'GB (₱'+c.cost+')</button></div></div>';
+      }).join('');
+      if (al.le.length) o += '<div class="st">💳 LOAD EXPIRING &lt; 72H ('+al.le.length+')</div>' + al.le.map(function(x){
+        var ex = x.exp <= Date.now();
+        return '<div class="card '+(ex?'c-err':'c-wrn')+' rb"><div class="xs"><strong>'+(x.net==='smart'?'🟩 ':'🌐 ')+esc(x.name)+'</strong> · Load <strong class="sky">'+php(x.load,true)+'</strong><div class="mut">'+(ex?'Load expired ':'Expires ')+esc(tDiff(x.exp))+' ('+esc(fDt(x.exp))+')</div></div>' +
+          '<div class="row">'+(x.net==='smart'&&x.role==='load'?'<button class="btn bsm bt-sky" data-act="m-smpasa" data-id="'+esc(x.id)+'">Spend</button>':'')+'<button class="btn bsm bt-gho" data-act="m-exp" data-net="'+x.net+'" data-id="'+esc(x.id)+'" data-f="load">Edit Date</button></div></div>';
       }).join('');
       if (al.sb.length) o += '<div class="st">⏳ BUYERS EXPIRING SOON &lt; 2H ('+al.sb.length+')</div>' + al.sb.map(function(x){
         return '<div class="card"><div class="rb"><button class="cp" data-act="copy" data-v="'+esc(x.b.number)+'">'+esc(x.b.number)+' 📋</button><span class="bdg b-amb">Ends '+esc(tDiff(x.b.expiresAt))+'</span></div><div class="rb" style="margin-top:8px;"><div class="xs"><strong>'+esc(x.s.name)+'</strong> · '+dots(x.b.circles)+' · '+fGb(x.b.gb)+'</div><div class="row">'+(!x.b.noExt?'<button class="btn bsm bt-skys" data-act="m-buy" data-s="'+esc(x.s.id)+'" data-b="'+esc(x.b.id)+'">+ Top-Up</button>':'')+'<button class="btn bsm bt-gho" data-act="m-rmbuyer" data-s="'+esc(x.s.id)+'" data-b="'+esc(x.b.id)+'">Remove</button></div></div></div>';
@@ -383,9 +493,9 @@
       return '<div class="g3"><div class="stat"><div class="slbl">Open (3/SIM)</div><div class="sval sky">'+totO+'</div></div><div class="stat"><div class="slbl">Free Pool</div><div class="sval grn">'+fGb(totP)+'</div></div><div class="stat"><div class="slbl">🎁 Bonus GB</div><div class="sval pur">+'+fGb(state.bonusGbReclaimed)+'</div></div></div>' +
         '<input id="slSearch" type="search" class="inp" placeholder="🔍 Search buyer, personal slot or SIM..." value="'+esc(ui.slQ)+'" />' +
         '<div class="pbar">'+[['open','Open Slots'],['deficit','🟠 Deficit First'],['gb','Most GB']].map(function(x){return '<button class="pill '+(ui.sSort===x[0]?'on':'')+'" data-act="ssort" data-v="'+x[0]+'">'+x[1]+'</button>';}).join('')+'</div>' +
-        (!list.length ? '<div class="emp">No matching Globe SIMs.</div>' : list.map(function(x){
+        (!list.length ? '<div class="emp">No active Globe SIMs yet. Add one in the SIMs tab!</div>' : list.map(function(x){
           var s = x.s, p = x.p;
-          return '<div class="card"><div class="rb"><div class="row wrap"><strong>'+esc(s.name)+'</strong><span class="bdg '+(s.type==='heavy'?'b-pur':'b-sky')+'">'+GCFG[s.type].lbl+'</span><span class="bdg '+(x.op>0?'b-sky':'b-mut')+'">'+x.op+' open / 3</span><button class="bdg '+(p.def?'b-amb':'b-grn')+'" data-act="m-gpnl" data-s="'+esc(s.id)+'">'+(p.def?'🟠 Need '+php(p.need):'🟢 +'+php(p.net))+'</button></div><button class="btn bsm bt-skys" data-act="m-syncgb" data-s="'+esc(s.id)+'">🔄 Sync GB</button></div>' +
+          return '<div class="card"><div class="rb"><div class="row wrap"><strong>'+esc(s.name)+'</strong><span class="bdg '+(s.type==='heavy'?'b-pur':'b-sky')+'">'+GCFG[s.type].lbl+'</span><span class="bdg '+(x.op>0?'b-sky':'b-mut')+'">'+x.op+' open / 3</span><button class="bdg '+(p.def?'b-amb':'b-grn')+'" data-act="m-gpnl" data-s="'+esc(s.id)+'">'+(p.def?'🟠 Need '+php(p.need,true):'🟢 +'+php(p.net,true))+'</button></div><button class="btn bsm bt-skys" data-act="m-syncgb" data-s="'+esc(s.id)+'">🔄 Sync GB</button></div>' +
             '<div class="rb" style="margin:6px 0 8px;"><button class="cp" data-act="copy" data-v="'+esc(s.number)+'">'+esc(s.number)+' 📋</button><div class="row wrap"><strong class="grn">'+fGb(s.gbBalance)+' free</strong>'+(s.bonusGb>0?'<span class="bdg b-pur">🎁 +'+fGb(s.bonusGb)+'</span>':'')+(s.personalGb>0?'<span class="bdg b-sky">👤 '+fGb(s.personalGb)+'</span>':'')+'<span class="xxs mut">· '+esc(tDiff(s.promoExpiresAt))+'</span></div></div>' +
             '<div class="col" style="gap:6px;">'+s.buyers.map(function(b){return bRow(s,b,now);}).join('')+openSlotBtns(s)+'</div></div>';
         }).join(''));
@@ -400,12 +510,13 @@
       });
       return '<div class="row"><input id="simSearch" type="search" class="inp" placeholder="🔍 Search Globe SIM..." value="'+esc(ui.simQ)+'" /><button class="btn bt-sky" style="height:38px;" data-act="m-gsim">+ Add SIM</button></div>' +
         '<div class="pbar">'+[['all','All ('+state.sims.length+')'],['deficit','🟠 Deficit'],['profit','🟢 Profit']].map(function(f){return '<button class="pill '+(ui.gFlt===f[0]?'on':'')+'" data-act="gflt" data-v="'+f[0]+'">'+f[1]+'</button>';}).join('')+'</div>' +
-        (!list.length ? '<div class="emp">No Globe SIMs match this filter.</div>' : list.map(function(x){
-          var s = x.s, p = x.p, rsv = simReserved(s), op = simOpen(s);
-          return '<div class="card"><div class="rb"><div class="row wrap"><strong>'+esc(s.name)+'</strong><span class="bdg '+(s.type==='heavy'?'b-pur':'b-sky')+'">'+GCFG[s.type].lbl+'</span><span class="bdg '+(s.active?'b-grn':'b-mut')+'">'+(s.active?tDiff(s.promoExpiresAt):'Standby')+'</span></div><button class="cp" data-act="copy" data-v="'+esc(s.number)+'">'+esc(s.number)+' 📋</button></div>' +
-            '<div class="g3" style="margin-top:8px;"><div class="stat"><div class="xxs mut">Free Pool</div><strong class="grn">'+fGb(s.gbBalance)+'</strong><div class="xxs mut">GlobeOne: '+fGb(s.gbBalance+rsv)+'</div></div><div class="stat"><div class="xxs mut">🎁 Bonus / 👤 Me</div><strong class="pur">+'+fGb(s.bonusGb)+'</strong><div class="xxs mut">👤 '+fGb(s.personalGb)+' · '+s.buyers.length+'/3</div></div><div class="stat"><div class="xxs mut">Reg Load</div><strong class="sky">'+php(s.loadBalance)+'</strong><div class="xxs mut">'+(op>0?op+' open':'Full (3/3)')+'</div></div></div>' +
-            '<button class="pbox" style="margin:8px 0;" data-act="m-gpnl" data-s="'+esc(s.id)+'"><div class="rb" style="width:100%;"><span class="xs">Cycle: <strong>'+php(p.rev)+' / '+php(p.cost,true)+'</strong></span><span class="bdg '+(p.def?'b-amb':'b-grn')+'">'+(p.def?'🟠 Deficit -'+php(p.need)+' · Need '+php(p.need):'🟢 Profit +'+php(p.net))+'</span></div><div class="trk"><div class="fil" style="width:'+(p.rev>0?Math.max(6,p.pct):0)+'%;background:'+(p.def?'var(--amb)':'var(--grn)')+'"></div></div></button>' +
-            '<div class="g5" style="margin-bottom:8px;"><button class="btn bsm bt-skys" data-act="m-syncgb" data-s="'+esc(s.id)+'">🔄 Sync GB</button><button class="btn bsm bt-gho" data-act="m-gload" data-s="'+esc(s.id)+'">+ Load</button><button class="btn bsm bt-gho amb" data-act="renew" data-s="'+esc(s.id)+'">Renew</button><button class="btn bsm bt-gho sky" data-act="m-gpnl" data-s="'+esc(s.id)+'">₱ P&amp;L</button><button class="btn bsm bt-gho" data-act="m-gsim" data-s="'+esc(s.id)+'">Edit</button></div>' +
+        (!list.length ? '<div class="emp">No Globe SIMs found. Tap <strong>+ Add SIM</strong> to start!</div>' : list.map(function(x){
+          var s = x.s, p = x.p, rsv = simReserved(s);
+          var leTxt = s.loadExpiry ? ('💳 Load: '+fSdt(s.loadExpiry)+' ('+tDiff(s.loadExpiry)+')') : '💳 + Load Exp';
+          return '<div class="card"><div class="rb"><div class="row wrap"><strong>'+esc(s.name)+'</strong><span class="bdg '+(s.type==='heavy'?'b-pur':'b-sky')+'">'+GCFG[s.type].lbl+'</span><button class="bdg '+(s.active?'b-grn':'b-mut')+'" data-act="m-exp" data-net="globe" data-id="'+esc(s.id)+'" data-f="promo">📶 '+(s.active?esc(tDiff(s.promoExpiresAt)):'Standby')+'</button><button class="bdg '+expCls(s.loadExpiry,s.loadBalance>0)+'" data-act="m-exp" data-net="globe" data-id="'+esc(s.id)+'" data-f="load">'+esc(leTxt)+'</button></div><button class="cp" data-act="copy" data-v="'+esc(s.number)+'">'+esc(s.number)+' 📋</button></div>' +
+            '<div class="g3" style="margin-top:8px;"><div class="stat"><div class="xxs mut">Free Pool</div><strong class="grn">'+fGb(s.gbBalance)+'</strong><div class="xxs mut">GlobeOne: '+fGb(s.gbBalance+rsv)+'</div></div><div class="stat"><div class="xxs mut">🎁 Bonus / 👤 Me</div><strong class="pur">+'+fGb(s.bonusGb)+'</strong><div class="xxs mut">👤 '+fGb(s.personalGb)+' · '+s.buyers.length+'/3</div></div><div class="stat"><div class="xxs mut">Load · Cost Pool</div><strong class="sky">'+php(s.loadBalance,true)+'</strong><div class="xxs mut">Cost '+php(s.loadCashCost,true)+(s.loadBalance>0?' ('+avgDisc(s.loadBalance,s.loadCashCost)+'%)':'')+'</div></div></div>' +
+            '<button class="pbox" style="margin:8px 0;" data-act="m-gpnl" data-s="'+esc(s.id)+'"><div class="rb" style="width:100%;"><span class="xs">Cycle: <strong>'+php(p.rev)+' / '+php(p.cost,true)+'</strong></span><span class="bdg '+(p.def?'b-amb':'b-grn')+'">'+(p.def?'🟠 Deficit -'+php(p.need,true)+' · Need '+php(p.need,true):'🟢 Profit +'+php(p.net,true))+'</span></div><div class="trk"><div class="fil" style="width:'+(p.rev>0?Math.max(6,p.pct):0)+'%;background:'+(p.def?'var(--amb)':'var(--grn)')+'"></div></div></button>' +
+            '<div class="g5" style="margin-bottom:8px;"><button class="btn bsm bt-skys" data-act="m-syncgb" data-s="'+esc(s.id)+'">🔄 Sync GB</button><button class="btn bsm bt-gho" data-act="m-load" data-net="globe" data-id="'+esc(s.id)+'">+ Load</button><button class="btn bsm bt-gho amb" data-act="renew" data-s="'+esc(s.id)+'">Renew</button><button class="btn bsm bt-gho sky" data-act="m-gpnl" data-s="'+esc(s.id)+'">₱ P&amp;L</button><button class="btn bsm bt-gho" data-act="m-gsim" data-s="'+esc(s.id)+'">Edit</button></div>' +
             (s.buyers.length ? '<div class="col" style="gap:5px;">'+s.buyers.map(function(b){return bRow(s,b,now);}).join('')+'</div>' : '') +
             openSlotBtns(s) + '</div>';
         }).join(''));
@@ -418,24 +529,34 @@
         dr.forEach(function(x){ dg = r2(dg+x.gb); dv += x.amount; dp += x.profit; });
         return seg + '<div class="card c-err"><div class="rb"><div><strong style="font-size:15px;">🟥 DITO GB Resell</strong><div class="xs mut">Cost: <strong>'+php(state.cfg.ditoCost,true)+'/GB</strong> · Today: <strong>'+tdC+'/5 sends</strong>'+(state.cfg.ditoStock>0?' · Stock: <strong>'+fGb(state.cfg.ditoStock)+'</strong>':'')+'</div></div><button class="btn bt-red" data-act="m-dito">+ Sell DITO GB</button></div>' +
           '<div class="g3" style="margin-top:8px;"><div class="stat"><div class="xxs mut">Sold</div><strong>'+fGb(dg)+'</strong></div><div class="stat"><div class="xxs mut">Revenue</div><strong class="sky">'+php(dv)+'</strong></div><div class="stat"><div class="xxs mut">Net Profit</div><strong class="grn">+'+php(dp,true)+'</strong></div></div>' +
-          '<div class="row" style="margin-top:8px;"><button class="btn bsm bt-gho" data-act="m-ditocfg">✏️ Cost &amp; Stock ('+php(state.cfg.ditoCost,true)+'/GB)</button></div></div>' +
+          '<div class="row" style="margin-top:8px;"><button class="btn bsm bt-gho" data-act="m-ditocfg">✏️ Supplier Cost &amp; Stock ('+php(state.cfg.ditoCost,true)+'/GB)</button></div></div>' +
           '<div class="st">Recent DITO Sales ('+dr.length+')</div>' + (!dr.length ? '<div class="emp">No DITO sales yet.</div>' : dr.slice().reverse().slice(0,25).map(function(x){
             return '<div class="card rb"><div class="xs"><strong>🟥 '+esc(x.buyer||'DITO Buyer')+'</strong> · '+fGb(x.gb)+'<div class="xxs mut">Cost '+php(x.cost,true)+' · Profit <strong class="grn">+'+php(x.profit,true)+'</strong> · '+esc(fDt(x.date))+'</div></div><div class="row"><strong class="grn">+'+php(x.amount)+'</strong><button class="btn bsm bt-gho" data-act="del-led" data-id="'+esc(x.id)+'">✕</button></div></div>';
           }).join(''));
       }
-      var h = hubSim(), hp = smHubPnl(h), oth = state.smart.filter(function(s){return !h||s.id!==h.id;}), tl = state.smart.reduce(function(a,s){return r2(a+s.load);},0);
-      var hc = !h ? '' : '<div class="card c-grn"><div class="rb"><div class="row wrap"><strong>⚡ '+esc(h.name)+'</strong><span class="bdg b-grn">All Data 599 Hub</span>'+(hp.pMb>0?'<span class="bdg b-pur">👤 Personal: '+fGb(hp.pGb)+' (~'+php(hp.pVal,true)+')</span>':'')+'</div><button class="cp" data-act="copy" data-v="'+esc(h.number)+'">'+esc(h.number)+' 📋</button></div>' +
-        '<div class="g3" style="margin-top:8px;"><div class="stat"><div class="xxs mut">Data Pool</div><strong class="grn">'+fGb(mbToGb(h.mb))+'</strong><div class="xxs mut">'+fMb(h.mb)+' (~'+Math.floor(h.mb/1000)+'×1G)</div></div><div class="stat"><div class="xxs mut">Reg Load</div><strong class="'+(h.load<5?'red':'sky')+'">'+php(h.load,true)+'</strong><div class="xxs mut">'+h.disc+'% disc · ₱1/tx</div></div><div class="stat"><div class="xxs mut">👤 Personal Used</div><strong class="pur">'+fGb(mbToGb(h.personalMb))+'</strong><div class="xxs mut">'+(h.exp?esc(tDiff(h.exp)):'30d promo')+'</div></div></div>' +
+      var h = hubSim(), hp = smHubPnl(h), now = Date.now();
+      var oth = state.smart.filter(function(s){return !h||s.id!==h.id;}).slice().sort(function(a,b){
+        var ae = (a.load>0 && a.loadExpiry) ? a.loadExpiry : 9e15, be = (b.load>0 && b.loadExpiry) ? b.loadExpiry : 9e15;
+        return ae !== be ? ae - be : b.load - a.load;
+      });
+      var tl = state.smart.reduce(function(a,s){return r2(a+s.load);},0), tc = state.smart.reduce(function(a,s){return r2(a+s.loadCashCost);},0);
+      var pExpTxt = h && h.exp ? ('📶 Promo: '+fSdt(h.exp)+' ('+tDiff(h.exp)+')') : '📶 Promo: Set Date';
+      var lExpTxt = h && h.loadExpiry ? ('💳 Load: '+fSdt(h.loadExpiry)+' ('+tDiff(h.loadExpiry)+')') : '💳 Load: Set Exp';
+      var hc = !h ? '' : '<div class="card c-grn"><div class="rb"><div class="row wrap"><strong>⚡ '+esc(h.name)+'</strong><span class="bdg b-grn">All Data 599 Hub</span>'+(hp.pMb>0?'<span class="bdg b-pur">👤 Personal: '+fGb(hp.pGb)+'</span>':'')+'</div><button class="cp" data-act="copy" data-v="'+esc(h.number)+'">'+esc(h.number)+' 📋</button></div>' +
+        '<div class="row wrap" style="margin-top:6px;"><button class="bdg '+expCls(h.exp,true)+'" data-act="m-exp" data-net="smart" data-id="'+esc(h.id)+'" data-f="promo">'+esc(pExpTxt)+' ✎</button><button class="bdg '+expCls(h.loadExpiry,h.load>0)+'" data-act="m-exp" data-net="smart" data-id="'+esc(h.id)+'" data-f="load">'+esc(lExpTxt)+' ✎</button></div>' +
+        '<div class="g3" style="margin-top:8px;"><div class="stat"><div class="xxs mut">Data Pool</div><strong class="grn">'+fGb(mbToGb(h.mb))+'</strong><div class="xxs mut">'+fMb(h.mb)+' (~'+Math.floor(h.mb/1000)+'×1G)</div></div><div class="stat"><div class="xxs mut">Load · Cost Pool</div><strong class="'+(h.load<5?'red':'sky')+'">'+php(h.load,true)+'</strong><div class="xxs mut">Cost '+php(h.loadCashCost,true)+' ('+avgDisc(h.load,h.loadCashCost)+'%)</div></div><div class="stat"><div class="xxs mut">👤 Personal Used</div><strong class="pur">'+fGb(mbToGb(h.personalMb))+'</strong><div class="xxs mut">₱1/tx fee</div></div></div>' +
         '<div class="pbox" style="margin:8px 0;"><div class="rb" style="width:100%;flex-wrap:wrap;"><span class="xs">Sales: <strong>'+php(hp.rev)+'</strong> / Promo Cost: <strong>'+php(hp.cost,true)+'</strong></span><span class="bdg '+(hp.def?'b-amb':'b-grn')+'">'+(hp.def?'🟠 Cash Deficit -'+php(hp.need,true):'🟢 Profit +'+php(hp.net,true))+'</span></div>' +
         (hp.def?'<div class="xxs pur">Counted as Personal Consumption · 👤 '+fGb(hp.pGb)+' ('+fMb(hp.pMb)+') used this cycle</div>':'') +
         '<div class="trk"><div class="fil" style="width:'+(hp.rev>0?Math.max(6,hp.pct):0)+'%;background:'+(hp.def?'var(--amb)':'var(--grn)')+'"></div></div></div>' +
-        '<div class="g2" style="margin-bottom:6px;"><button class="btn bt-grn" data-act="m-smdata" data-id="'+esc(h.id)+'" data-m="gb10">+ Sell PasaData</button><button class="btn bt-skys" data-act="m-smdata" data-id="'+esc(h.id)+'" data-m="ext">⏱️ +1d Extend (100MB)</button></div>' +
-        '<div class="g5"><button class="btn bsm bt-skys" data-act="m-smsync" data-id="'+esc(h.id)+'">🔄 Sync GB</button><button class="btn bsm bt-gho" data-act="m-smpull" data-t="'+esc(h.id)+'">⬅ Pull</button><button class="btn bsm bt-gho pur" data-act="m-smreg" data-id="'+esc(h.id)+'">Reg 599</button><button class="btn bsm bt-gho" data-act="m-smload" data-id="'+esc(h.id)+'">+ Load</button><button class="btn bsm bt-gho" data-act="m-smedit" data-id="'+esc(h.id)+'">Edit</button></div></div>';
-      return seg + '<div class="rb"><span class="xs mut">Total Smart Load Pool: <strong class="sky">'+php(tl,true)+'</strong></span><button class="btn bsm bt-gho" data-act="m-smedit">+ Add Smart SIM</button></div>' + hc +
-        '<div class="st">Pasaload &amp; PasaPromo SIMs ('+oth.length+')</div>' + oth.map(function(s){
-          return '<div class="card"><div class="rb"><div class="row wrap"><strong>'+esc(s.name)+'</strong><span class="bdg b-sky">'+s.disc+'% disc</span></div><button class="cp" data-act="copy" data-v="'+esc(s.number)+'">'+esc(s.number)+' 📋</button></div>' +
-            '<div class="xs mut" style="margin:6px 0;">Regular Load: <strong class="sky" style="font-size:14px;">'+php(s.load,true)+'</strong> (Cash Cost: '+php(s.load*(1-s.disc/100),true)+')</div>' +
-            '<div class="g4"><button class="btn bsm bt-sky" data-act="m-smpasa" data-id="'+esc(s.id)+'">+ Pasaload/Promo</button><button class="btn bsm bt-gho" data-act="m-smload" data-id="'+esc(s.id)+'">+ Load</button><button class="btn bsm bt-gho" data-act="m-smpull" data-s="'+esc(s.id)+'">➡ Hub</button><button class="btn bsm bt-gho" data-act="m-smedit" data-id="'+esc(s.id)+'">Edit</button></div></div>';
+        '<div class="g2" style="margin-bottom:6px;"><button class="btn bt-grn" data-act="m-smdata" data-id="'+esc(h.id)+'" data-m="gb10">+ Sell PasaData / Bulk</button><button class="btn bt-skys" data-act="m-smdata" data-id="'+esc(h.id)+'" data-m="ext">⏱️ +1d Extend (100MB)</button></div>' +
+        '<div class="g5"><button class="btn bsm bt-skys" data-act="m-smsync" data-id="'+esc(h.id)+'">🔄 Sync GB</button><button class="btn bsm bt-gho" data-act="m-smpull" data-t="'+esc(h.id)+'">⬅ Pull</button><button class="btn bsm bt-gho pur" data-act="m-smreg" data-id="'+esc(h.id)+'">Reg 599</button><button class="btn bsm bt-gho" data-act="m-load" data-net="smart" data-id="'+esc(h.id)+'">+ Load</button><button class="btn bsm bt-gho" data-act="m-smedit" data-id="'+esc(h.id)+'">Edit</button></div></div>';
+      return seg + '<div class="rb"><span class="xs mut">Smart Load Pool: <strong class="sky">'+php(tl,true)+'</strong> <span class="xxs">(Cost '+php(tc,true)+')</span></span><button class="btn bsm bt-gho" data-act="m-smedit">+ Add Smart SIM</button></div>' + hc +
+        '<div class="st">Pasaload &amp; Promo SIMs ('+oth.length+')</div>' + oth.map(function(s){
+          var near = s.load > 0 && s.loadExpiry && (s.loadExpiry - now <= 72*3600000);
+          var expP = s.loadExpiry ? ('💳 Load Exp: '+fSdt(s.loadExpiry)+' ('+tDiff(s.loadExpiry)+')') : '💳 + Set Load Exp';
+          return '<div class="card '+(near?(s.loadExpiry<=now?'c-err':'c-wrn'):'')+'"><div class="rb"><div class="row wrap"><strong>'+esc(s.name)+'</strong>'+(s.load>0?'<span class="bdg b-sky">'+avgDisc(s.load,s.loadCashCost)+'% avg</span>':'')+'<button class="bdg '+expCls(s.loadExpiry,s.load>0)+'" data-act="m-exp" data-net="smart" data-id="'+esc(s.id)+'" data-f="load">'+esc(expP)+' ✎</button></div><button class="cp" data-act="copy" data-v="'+esc(s.number)+'">'+esc(s.number)+' 📋</button></div>' +
+            '<div class="xs mut" style="margin:6px 0;">Load: <strong class="sky" style="font-size:14px;">'+php(s.load,true)+'</strong> · Cash Cost Pool: <strong>'+php(s.loadCashCost,true)+'</strong></div>' +
+            '<div class="g4"><button class="btn bsm bt-sky" data-act="m-smpasa" data-id="'+esc(s.id)+'">+ Pasaload</button><button class="btn bsm bt-gho" data-act="m-load" data-net="smart" data-id="'+esc(s.id)+'">+ Add Load</button><button class="btn bsm bt-gho" data-act="m-smpull" data-s="'+esc(s.id)+'">➡ Hub</button><button class="btn bsm bt-gho" data-act="m-smedit" data-id="'+esc(s.id)+'">Edit</button></div></div>';
         }).join('');
     }
 
@@ -452,14 +573,14 @@
       var gPers = state.sims.reduce(function(a,s){return r2(a+(s.personalGb||0));},0), sPers = h ? mbToGb(h.personalMb) : 0;
       var simPnlCards = (ui.salesNet==='all'||ui.salesNet==='globe') && state.sims.length ? '<div class="st">Globe SIM Break-Even &amp; Profit</div>' + state.sims.map(function(s){
         var p = gPnl(s);
-        return '<button class="pbox" data-act="m-gpnl" data-s="'+esc(s.id)+'"><div class="rb" style="width:100%;"><strong>🌐 '+esc(s.name)+'</strong><span class="bdg '+(p.def?'b-amb':'b-grn')+'">'+(p.def?'🟠 Need '+php(p.need):'🟢 +'+php(p.net))+'</span></div><div class="xxs mut">Cycle '+php(p.rev)+' / '+php(p.cost,true)+' · 🎁 +'+fGb(s.bonusGb)+' · 👤 '+fGb(s.personalGb)+'</div></button>';
+        return '<button class="pbox" data-act="m-gpnl" data-s="'+esc(s.id)+'"><div class="rb" style="width:100%;"><strong>🌐 '+esc(s.name)+'</strong><span class="bdg '+(p.def?'b-amb':'b-grn')+'">'+(p.def?'🟠 Need '+php(p.need,true):'🟢 +'+php(p.net,true))+'</span></div><div class="xxs mut">Cycle '+php(p.rev)+' / '+php(p.cost,true)+' · 🎁 +'+fGb(s.bonusGb)+' · 👤 '+fGb(s.personalGb)+'</div></button>';
       }).join('') : '';
       return '<div class="pbar">'+[['all','All'],['globe','🌐 Globe'],['smart','🟩 Smart'],['dito','🟥 DITO']].map(function(n){return '<button class="pill '+(ui.salesNet===n[0]?'on':'')+'" data-act="snet" data-v="'+n[0]+'">'+n[1]+'</button>';}).join('')+'</div>' +
         '<div class="pbar">'+[['all','All Time'],['today','Today'],['7d','Last 7 Days']].map(function(p){return '<button class="pill '+(ui.salesPer===p[0]?'on':'')+'" data-act="sper" data-v="'+p[0]+'">'+p[1]+'</button>';}).join('')+'</div>' +
         '<div class="g2"><div class="stat"><div class="slbl">Cash Revenue</div><div class="sval grn">'+php(rev)+'</div></div><div class="stat"><div class="slbl">Net Cash Profit</div><div class="sval '+(netTot>=0?'sky':'amb')+'">'+(netTot>=0?'+':'')+php(netTot,true)+'</div></div><div class="stat"><div class="slbl">Ext (+₱3/d) &amp; Bonus</div><div class="sval grn">+'+php(extP)+' · 🎁 '+fGb(state.bonusGbReclaimed)+'</div></div><div class="stat"><div class="slbl">👤 Personal Data Used</div><div class="sval pur">'+fGb(gPers+sPers)+'</div><div class="xxs mut">Globe '+fGb(gPers)+' · Smart '+fGb(sPers)+'</div></div></div>' +
         (h && ui.salesNet!=='globe' && ui.salesNet!=='dito' ? '<div class="card rb"><div class="xs"><strong>⚡ Smart Hub 599 Cycle</strong><div class="xxs mut">Sales '+php(hp.rev)+' / Cost '+php(hp.cost,true)+(hp.def?' · Deficit counted as 👤 Personal':'')+'</div></div><span class="bdg '+(smCycleNet>=0?'b-grn':'b-pur')+'">'+(smCycleNet>=0?'+'+php(smCycleNet,true):'👤 '+php(smCycleNet,true)+' Personal')+'</span></div>' : '') +
         simPnlCards +
-        '<div class="st">Transactions ('+list.length+')</div>' + (!list.length ? '<div class="emp">No transactions in this filter.</div>' : list.slice().sort(function(a,b){return b.date-a.date;}).slice(0,50).map(function(x){
+        '<div class="st">Transactions ('+list.length+')</div>' + (!list.length ? '<div class="emp">No transactions in this filter.</div>' : list.slice().sort(function(a,b){return b.date-a.date;}).slice(0,60).map(function(x){
           var ic = x.net==='smart'?'🟩':x.net==='dito'?'🟥':'🌐', isPers = x.kind==='personal'||x.kind==='sm_personal'||x.kind==='sm_cycle_personal';
           var am = x.kind==='bonus' ? '🎁 +'+fGb(x.gb) : isPers ? ('👤 '+(x.mb?fGb(mbToGb(x.mb)):fGb(x.gb))+' (₱0)') : (x.amount>0?'+'+php(x.amount):'-'+php(x.cost,true));
           return '<div class="card rb" style="padding:9px 11px;"><div class="xs"><strong>'+ic+' '+esc(x.simName)+'</strong>'+(x.buyer?' · '+esc(x.buyer):'')+'<div class="xxs mut">'+esc(x.kind)+' · '+(x.mb?fGb(mbToGb(x.mb))+' ('+fMb(x.mb)+')':x.gb?fGb(x.gb):php(x.loadAmt))+' · '+esc(fDt(x.date))+'</div></div><div class="row"><strong class="'+(x.kind==='bonus'||isPers?'pur':x.amount>0?'grn':'amb')+'">'+am+'</strong><button class="btn bsm bt-gho" data-act="del-led" data-id="'+esc(x.id)+'">✕</button></div></div>';
@@ -468,13 +589,14 @@
 
     function render() {
       try {
+        applyTheme();
         var al = alerts(), op = state.sims.reduce(function(a,s){return a+simOpen(s);},0);
-        document.getElementById('hdrSub').textContent = op + ' open Globe slots · ' + al.tot + ' urgent alerts';
+        document.getElementById('hdrSub').textContent = op + ' open Globe slots · ' + al.tot + ' alerts';
         var b = document.getElementById('abdg'); b.textContent = al.tot; b.classList.toggle('hid', al.tot===0);
         document.querySelectorAll('.nbtn').forEach(function(n){ n.classList.toggle('on', n.dataset.v===ui.tab); });
         document.getElementById('main').innerHTML = ui.tab==='action' ? vAction(al) : ui.tab==='slots' ? vSlots() : ui.tab==='sims' ? vSims() : ui.tab==='smart' ? vSmartDito() : vSales();
       } catch (err) {
-        document.getElementById('main').innerHTML = '<div class="card c-err"><strong>Recovery Mode</strong><div class="xs mut" style="margin:6px 0;">'+esc(err.message||err)+'</div><div class="g2"><button class="btn bt-sky" data-act="export">⬇️ Export Raw JSON</button><button class="btn bt-red" data-act="hard-reset">Reset Demo</button></div></div>';
+        document.getElementById('main').innerHTML = '<div class="card c-err"><strong>Recovery Mode</strong><div class="xs mut" style="margin:6px 0;">'+esc(err.message||err)+'</div><div class="g2"><button class="btn bt-sky" data-act="export">⬇️ Export Raw JSON</button><button class="btn bt-red" data-act="m-reset" data-rt="demo">Load Demo</button></div></div>';
       }
     }
 
@@ -499,7 +621,7 @@
         var prEl = document.getElementById('bPr'); prEl.value = 0; prEl.disabled = true;
         if (reExp) document.getElementById('bDt').value = toInp(Number(f.dataset.pexp)||hrs(168));
         var banP = document.getElementById('bBan'); banP.className = 'ban purb';
-        banP.innerHTML = '👤 <strong>Personal Consumption ('+fGb(pgb)+' · ₱0)</strong> — Occupies 1 of 3 slots &amp; deducts from SIM Free Pool without adding fake sales.';
+        banP.innerHTML = '👤 <strong>Personal Consumption ('+fGb(pgb)+' · ₱0)</strong> — Uses 1 of 3 slots &amp; deducts SIM Free Pool without adding sales.';
         document.getElementById('bSub').textContent = f.dataset.top==='1' ? 'Add Personal GB (₱0)' : 'Save Personal Slot (₱0)';
         return;
       }
@@ -516,7 +638,6 @@
       document.getElementById('bSub').textContent = f.dataset.top==='1' ? 'Confirm Top-Up' : 'Save Buyer & Log Sale';
     }
 
-    // Simplified 2-Mode Globe Sync GB Calculator (Match GlobeOne w/ Active Slot Usage vs Direct Free Pool/+Bonus)
     function updSyncPrev() {
       var f = document.getElementById('fSyncGb'); if (!f) return;
       var s = state.sims.find(function(x){return x.id===f.dataset.s;}); if (!s) return;
@@ -534,29 +655,43 @@
         });
         np = Math.max(0, r2(gRem - stillRsv));
         var stRsvEl = document.getElementById('syStRsv'); if (stRsvEl) stRsvEl.textContent = fGb(stillRsv);
-        mathTxt = s.buyers.length ? ('GlobeOne <strong>'+fGb(gRem)+'</strong> − <strong>'+fGb(stillRsv)+'</strong> still reserved by active slots = <strong>'+fGb(np)+' Free Pool</strong>') : ('GlobeOne <strong>'+fGb(gRem)+'</strong> (no active slots) = <strong>'+fGb(np)+' Free Pool</strong>');
+        mathTxt = s.buyers.length ? ('GlobeOne <strong>'+fGb(gRem)+'</strong> − <strong>'+fGb(stillRsv)+'</strong> reserved = <strong>'+fGb(np)+' Free Pool</strong>') : ('GlobeOne <strong>'+fGb(gRem)+'</strong> = <strong>'+fGb(np)+' Free Pool</strong>');
       } else {
         np = Math.max(0, r2(document.getElementById('syPool').value));
-        mathTxt = 'Sellable Free Pool set directly to <strong>'+fGb(np)+'</strong> (ignores active buyers)';
+        mathTxt = 'Sellable Free Pool set directly to <strong>'+fGb(np)+'</strong>';
       }
       f.dataset.np = String(np);
       var df = r2(np - s.gbBalance), pv = document.getElementById('syPrev');
       var bw = document.getElementById('syChkW'), pw = document.getElementById('syPersW');
       if (df > 0) {
-        pv.className = 'ban grn';
-        pv.innerHTML = mathTxt + '<div class="xxs" style="margin-top:3px;">🎁 <strong>+'+fGb(df)+' gained</strong> vs previous '+fGb(s.gbBalance)+' Free Pool</div>';
-        document.getElementById('syChkLbl').textContent = '🎁 Count +'+fGb(df)+' gain as Bonus GB';
-        bw.classList.remove('hid'); pw.classList.add('hid');
+        pv.className = 'ban grn'; pv.innerHTML = mathTxt + '<div class="xxs" style="margin-top:3px;">🎁 <strong>+'+fGb(df)+' gained</strong> vs previous '+fGb(s.gbBalance)+'</div>';
+        document.getElementById('syChkLbl').textContent = '🎁 Count +'+fGb(df)+' gain as Bonus GB'; bw.classList.remove('hid'); pw.classList.add('hid');
       } else if (df < 0) {
-        var used = r2(Math.abs(df));
-        pv.className = 'ban purb';
-        pv.innerHTML = mathTxt + '<div class="xxs" style="margin-top:3px;">👤 <strong>-'+fGb(used)+' deficit</strong> vs previous '+fGb(s.gbBalance)+' Free Pool</div>';
-        document.getElementById('syPersLbl').textContent = '👤 Count -'+fGb(used)+' deficit as Personal Consumption';
-        bw.classList.add('hid'); pw.classList.remove('hid');
+        var used = r2(Math.abs(df)); pv.className = 'ban purb'; pv.innerHTML = mathTxt + '<div class="xxs" style="margin-top:3px;">👤 <strong>-'+fGb(used)+' deficit</strong> vs previous '+fGb(s.gbBalance)+'</div>';
+        document.getElementById('syPersLbl').textContent = '👤 Count -'+fGb(used)+' deficit as Personal Consumption'; bw.classList.add('hid'); pw.classList.remove('hid');
+      } else { pv.className = 'ban'; pv.innerHTML = mathTxt; bw.classList.add('hid'); pw.classList.add('hid'); }
+    }
+
+    // Shared Cumulative Load Top-Up Calculator (3 Chips: 0%, 20%, Custom — Never overwrites previous cost)
+    function updLoadPrev(src) {
+      var f = document.getElementById('fLoad'); if (!f) return;
+      var curB = Number(f.dataset.bal)||0, curC = Number(f.dataset.cost)||0;
+      var aEl = document.getElementById('ldAmt'), dEl = document.getElementById('ldDisc'), cEl = document.getElementById('ldCash');
+      var addA = Math.max(0, r2(aEl.value));
+      if (src === 'cash') {
+        var typedC = Math.max(0, r2(cEl.value));
+        dEl.value = addA > 0 ? Math.max(0, r2((1 - typedC/addA)*100)) : 0;
       } else {
-        pv.className = 'ban'; pv.innerHTML = mathTxt;
-        bw.classList.add('hid'); pw.classList.add('hid');
+        var dPct = Math.min(95, Math.max(0, r2(dEl.value)));
+        cEl.value = r2(addA * (1 - dPct/100));
       }
+      var curD = r2(dEl.value), addC = Math.max(0, r2(cEl.value));
+      ui.ldChip = curD === 0 ? '0' : (curD === 20 ? '20' : 'custom');
+      document.querySelectorAll('[data-act="ldchip"]').forEach(function(x){ x.classList.toggle('on', x.dataset.v===ui.ldChip); });
+      var nBal = r2(curB + addA), nCost = r2(curC + addC), nAvg = avgDisc(nBal, nCost);
+      document.getElementById('ldPrev').innerHTML =
+        'Current: <strong>'+php(curB,true)+'</strong> ('+php(curC,true)+' cost) + Added: <strong>'+php(addA,true)+'</strong> ('+php(addC,true)+' cash)<br>' +
+        'New Pool: <strong class="sky">'+php(nBal,true)+' Load</strong> · <strong class="grn">'+php(nCost,true)+' Total Cost</strong> ('+nAvg+'% avg)';
     }
 
     function updSmSync(src) {
@@ -568,36 +703,51 @@
       var nMb = Math.max(0, Math.round(Number(mbEl.value)||0)), diffMb = nMb - h.mb;
       var pv = document.getElementById('ssPrev'), pw = document.getElementById('ssPersW');
       if (diffMb < 0) {
-        var uMb = Math.abs(diffMb), uGb = mbToGb(uMb), uVal = smMbVal(h, uMb);
-        pv.className = 'ban purb';
-        pv.innerHTML = '👤 Deficit: <strong>-'+fGb(uGb)+' (-'+fMb(uMb)+')</strong> → Counted as Personal Consumption (~'+php(uVal,true)+' promo value)';
-        pw.classList.remove('hid');
+        var uMb = Math.abs(diffMb), uGb = mbToGb(uMb);
+        pv.className = 'ban purb'; pv.innerHTML = '👤 Deficit: <strong>-'+fGb(uGb)+' (-'+fMb(uMb)+')</strong> → Personal Consumption (~'+php(smMbShare(h,uMb),true)+')'; pw.classList.remove('hid');
       } else if (diffMb > 0) {
-        pv.className = 'ban grn';
-        pv.innerHTML = '➕ Surplus: <strong>+'+fGb(mbToGb(diffMb))+' (+'+fMb(diffMb)+')</strong> added to Hub stock';
-        pw.classList.add('hid');
-      } else {
-        pv.className = 'ban';
-        pv.innerHTML = 'Matches tracked balance: <strong>'+fGb(mbToGb(nMb))+' ('+fMb(nMb)+')</strong>';
-        pw.classList.add('hid');
-      }
+        pv.className = 'ban grn'; pv.innerHTML = '➕ Surplus: <strong>+'+fGb(mbToGb(diffMb))+' (+'+fMb(diffMb)+')</strong> added to Hub stock'; pw.classList.add('hid');
+      } else { pv.className = 'ban'; pv.innerHTML = 'Matches tracked balance: <strong>'+fGb(mbToGb(nMb))+' ('+fMb(nMb)+')</strong>'; pw.classList.add('hid'); }
+    }
+
+    // Streamlined Smart PasaData Single & Multi-Line Batch Preview
+    function renderSmBatch() {
+      var f = document.getElementById('fSmData'); if (!f) return;
+      var h = state.smart.find(function(s){return s.id===f.dataset.id;}), sng = document.getElementById('sdSingleW'), bw = document.getElementById('sdBatchW');
+      if (ui.smBatch.length < 2) { sng.classList.remove('hid'); bw.classList.add('hid'); syncSmData(false); return; }
+      sng.classList.add('hid'); bw.classList.remove('hid');
+      var totMb = 0, totFee = 0, totRev = 0, totCost = 0;
+      var rowsHtml = ui.smBatch.map(function (r, idx) {
+        totMb += r.mb; totFee += r.fee; totRev = r2(totRev + r.price);
+        totCost = r2(totCost + smMbShare(h, r.mb) + smFeeCost(h, r.fee));
+        return '<div class="slf rb" style="padding:6px 8px;"><div class="xs"><strong>'+esc(r.phone)+'</strong> <span class="bdg '+(r.rate===9?'b-amb':'b-sky')+'">'+esc(r.tag)+'</span><div class="xxs mut">'+fMb(r.mb)+' · -₱'+r.fee+' fee</div></div>' +
+          '<div class="row"><span class="xxs mut">₱</span><input type="number" step="0.5" min="0" class="inpsm sb-pr" data-idx="'+idx+'" value="'+r.price+'" style="width:58px;" /><button type="button" class="btn bsm bt-gho" data-act="sb-rm" data-idx="'+idx+'">✕</button></div></div>';
+      }).join('');
+      var bad = h.mb < totMb || h.load < totFee, prf = r2(totRev - totCost);
+      bw.innerHTML = '<div class="rb"><span class="lbl" style="margin:0;">Batch Preview ('+ui.smBatch.length+' sends)</span><button type="button" class="btn bsm bt-gho" data-act="sb-clr">Clear Paste</button></div>' +
+        '<div class="col" style="max-height:210px;overflow-y:auto;gap:5px;">'+rowsHtml+'</div>' +
+        '<div class="ban '+(bad?'err':'grn')+'">'+(bad ? ('⚠️ Need '+fMb(totMb)+' &amp; '+php(totFee)+' load (Hub has '+fMb(h.mb)+', '+php(h.load,true)+')') : (ui.smBatch.length+' sends · <strong>-'+fMb(totMb)+'</strong> · <strong>-'+php(totFee)+' fees</strong> · Total <strong>'+php(totRev,true)+'</strong> · Profit <strong>+'+php(prf,true)+'</strong>'))+'</div>' +
+        '<button type="button" class="btn bt-grn blg" data-act="sb-send" '+(bad?'disabled':'')+'>Send &amp; Log All '+ui.smBatch.length+' PasaData</button>';
     }
 
     function syncSmData(autoP) {
-      var f = document.getElementById('fSmData'); if (!f) return;
+      var f = document.getElementById('fSmData'); if (!f || ui.smBatch.length >= 2) return;
       var h = state.smart.find(function(s){return s.id===f.dataset.id;}), m = SMODES[ui.smMode]||SMODES.gb10;
-      document.getElementById('sdGbW').classList.toggle('hid', m.k!=='gb');
-      document.getElementById('sdExW').classList.toggle('hid', m.k!=='ext');
-      document.getElementById('sdCuW').classList.toggle('hid', m.k!=='cust');
-      var mb = m.k==='gb' ? Math.round((parseFloat(document.getElementById('sdGb').value)||1)*1000) : m.k==='ext' ? (parseInt(document.getElementById('sdEx').value,10)||1)*100 : m.k==='mb' ? m.mb : (parseInt(document.getElementById('sdCu').value,10)||1000);
-      if (autoP && m.k!=='cust') {
-        document.getElementById('sdPr').value = m.k==='gb' ? Math.round((parseFloat(document.getElementById('sdGb').value)||1)*m.r) : m.k==='ext' ? (parseInt(document.getElementById('sdEx').value,10)||1)*3 : m.p;
-        document.getElementById('sdFee').value = m.k==='ext' ? (parseInt(document.getElementById('sdEx').value,10)||1) : 1;
+      document.querySelectorAll('[data-act="smmode"]').forEach(function(x){ x.classList.toggle('on', x.dataset.v===ui.smMode); });
+      var qLbl = document.getElementById('sdQLbl'), qInp = document.getElementById('sdQty');
+      qLbl.textContent = m.k==='gb' ? 'GB Quantity (1,000 MB/GB)' : m.k==='ext' ? 'Extend Days (100 MB + ₱1 fee/day)' : 'Custom Data (MB — 50/100/200/300/500 auto-priced)';
+      qInp.step = m.k==='cust' ? '50' : '1';
+      var q = Math.max(1, Number(qInp.value)||1);
+      var mb = m.k==='gb' ? Math.round(q*1000) : m.k==='ext' ? Math.round(q)*100 : Math.round(q);
+      if (autoP) {
+        if (m.k==='gb') { document.getElementById('sdPr').value = Math.round(q * m.r); document.getElementById('sdFee').value = 1; }
+        else if (m.k==='ext') { document.getElementById('sdPr').value = Math.round(q) * 3; document.getElementById('sdFee').value = Math.round(q); }
+        else if (MB_FIXED[mb] != null) { document.getElementById('sdPr').value = MB_FIXED[mb]; document.getElementById('sdFee').value = 1; }
       }
       var pr = Number(document.getElementById('sdPr').value)||0, fee = Number(document.getElementById('sdFee').value)||0;
-      var rt = 1-(h.disc||20)/100, cost = r2((mb*(599*rt/73728))+fee*rt), bad = h.mb<mb || h.load<fee;
+      var cost = r2(smMbShare(h, mb) + smFeeCost(h, fee)), bad = h.mb<mb || h.load<fee;
       var ban = document.getElementById('sdBan'); ban.className = 'ban'+(bad?' err':'');
-      ban.innerHTML = bad ? ('⚠️ Need '+fMb(mb)+' & ₱'+fee+' load (Hub: '+fMb(h.mb)+', '+php(h.load,true)+')') : ('Deduct <strong>'+fMb(mb)+'</strong> + <strong>₱'+fee+' fee</strong> · Profit: <strong class="grn">+'+php(pr-cost,true)+'</strong>');
+      ban.innerHTML = bad ? ('⚠️ Need '+fMb(mb)+' &amp; ₱'+fee+' load (Hub: '+fMb(h.mb)+', '+php(h.load,true)+')') : ('Deduct <strong>'+fMb(mb)+'</strong> + <strong>₱'+fee+' fee</strong> · Profit: <strong class="grn">+'+php(pr-cost,true)+'</strong>');
       document.getElementById('sdSub').disabled = bad;
     }
 
@@ -609,13 +759,15 @@
       document.getElementById('dtBan').innerHTML = 'Supplier Cost: <strong>'+php(tc,true)+'</strong> · Net Profit: <strong class="grn">+'+php(pr-tc,true)+'</strong>';
     }
 
-    // Delegated click handler
+    // Delegated Click Handler
     document.addEventListener('click', function (e) {
       if (e.target.id === 'modal') { closeM(); return; }
       var b = e.target.closest ? e.target.closest('[data-act]') : null; if (!b) return;
       var a = b.dataset.act;
       if (a==='close') closeM();
       else if (a==='tab') { ui.tab=b.dataset.v; render(); }
+      else if (a==='theme-tog') { state.cfg.theme = state.cfg.theme==='daylight' ? 'midnight' : 'daylight'; save(); render(); }
+      else if (a==='theme-set') { state.cfg.theme = b.dataset.v; save(); render(); document.querySelectorAll('[data-act="theme-set"]').forEach(function(x){x.classList.toggle('on',x.dataset.v===state.cfg.theme);}); }
       else if (a==='ssort') { ui.sSort=b.dataset.v; render(); }
       else if (a==='gflt') { ui.gFlt=b.dataset.v; render(); }
       else if (a==='smseg') { ui.smSeg=b.dataset.v; render(); }
@@ -623,6 +775,56 @@
       else if (a==='sper') { ui.salesPer=b.dataset.v; render(); }
       else if (a==='copy') copyTxt(b.dataset.v);
 
+      // Quick Anytime Expiry Editor (Smart Hub Promo/Load, Smart 9 Load SIMs, Globe Promo/Load)
+      else if (a==='m-exp') {
+        var net = b.dataset.net, fld = b.dataset.f, obj = net==='smart' ? state.smart.find(function(x){return x.id===b.dataset.id;}) : state.sims.find(function(x){return x.id===b.dataset.id;});
+        if (!obj) return;
+        var cur = fld==='promo' ? (net==='smart'?obj.exp:obj.promoExpiresAt) : obj.loadExpiry;
+        openM((fld==='promo'?'📶 Edit Promo Expiry':'💳 Edit Load Expiry')+' — '+obj.name, cur ? ('Current: '+fDt(cur)+' ('+tDiff(cur)+')') : 'Currently unset',
+          '<form id="fExp" data-net="'+net+'" data-id="'+esc(obj.id)+'" data-f="'+fld+'" class="col">' +
+          '<div><label class="lbl">Expiration Date &amp; Time</label><input id="exDt" type="datetime-local" class="inp" value="'+toInp(cur||hrs(720))+'" /></div>' +
+          '<div class="g3">'+[[3,'+3 Days'],[15,'+15 Days'],[30,'+30 Days'],[60,'+60 Days'],[365,'+1 Year'],[0,'Clear']].map(function(p){
+            return '<button type="button" class="cbtn" data-act="expchip" data-t="exDt" data-d="'+p[0]+'">'+p[1]+'</button>';
+          }).join('')+'</div>' +
+          '<button type="submit" class="btn bt-sky blg">Save Expiry</button></form>');
+      }
+      else if (a==='expchip') {
+        var inp = document.getElementById(b.dataset.t), d = Number(b.dataset.d);
+        if (!inp) return;
+        inp.value = d === 0 ? '' : toInp(Date.now() + d*86400000);
+      }
+
+      // Shared Cumulative Load Top-Up Modal (Globe & Smart — Strictly 3 Chips: 0%, 20%, Custom)
+      else if (a==='m-load') {
+        var lNet = b.dataset.net, lSim = lNet==='smart' ? state.smart.find(function(x){return x.id===b.dataset.id;}) : state.sims.find(function(x){return x.id===b.dataset.id;});
+        if (!lSim) return;
+        var cBal = simBal(lSim), cCost = r2(lSim.loadCashCost||0), defD = lSim.lastDisc!=null ? lSim.lastDisc : (lNet==='smart'?20:0);
+        ui.ldChip = defD===0 ? '0' : (defD===20 ? '20' : 'custom');
+        var defAmt = lNet==='smart' ? 500 : 300;
+        openM('+ Add Load — '+lSim.name, 'Current Pool: '+php(cBal,true)+' load · '+php(cCost,true)+' cash cost',
+          '<form id="fLoad" data-net="'+lNet+'" data-id="'+esc(lSim.id)+'" data-bal="'+cBal+'" data-cost="'+cCost+'" class="col">' +
+          '<div><label class="lbl">Load Face Value Added (₱)</label><input id="ldAmt" type="number" min="1" step="0.5" required class="inp" value="'+defAmt+'" /></div>' +
+          '<div><label class="lbl">Supplier Discount Preset</label><div class="g3">' +
+          '<button type="button" class="cbtn '+(ui.ldChip==='0'?'on':'')+'" data-act="ldchip" data-v="0">0% (Full)</button>' +
+          '<button type="button" class="cbtn '+(ui.ldChip==='20'?'on':'')+'" data-act="ldchip" data-v="20">20% Off</button>' +
+          '<button type="button" class="cbtn '+(ui.ldChip==='custom'?'on':'')+'" data-act="ldchip" data-v="custom">Custom %</button></div></div>' +
+          '<div class="g2"><div><label class="lbl">Discount (%)</label><input id="ldDisc" type="number" min="0" max="95" step="0.25" class="inp sky" value="'+defD+'" /></div><div><label class="lbl">Cash Paid (₱)</label><input id="ldCash" type="number" min="0" step="0.25" required class="inp grn" style="font-weight:800" value="'+r2(defAmt*(1-defD/100))+'" /></div></div>' +
+          '<div id="ldPrev" class="ban"></div>' +
+          '<div><label class="lbl">Overwrite Load Expiry (Optional · Leave blank to keep current)</label><input id="ldExp" type="datetime-local" class="inp" value="" />' +
+          '<div class="g3" style="margin-top:5px;">'+[[0,'Keep Current'],[3,'+3d'],[15,'+15d'],[30,'+30d'],[60,'+60d'],[365,'+1yr']].map(function(p){
+            return '<button type="button" class="cbtn" data-act="expchip" data-t="ldExp" data-d="'+p[0]+'">'+p[1]+'</button>';
+          }).join('')+'</div></div>' +
+          '<button type="submit" class="btn bt-sky blg">Add to Cumulative Load Pool</button></form>');
+        updLoadPrev('disc');
+      }
+      else if (a==='ldchip') {
+        var dInp = document.getElementById('ldDisc');
+        if (b.dataset.v === '0') { dInp.value = 0; updLoadPrev('disc'); }
+        else if (b.dataset.v === '20') { dInp.value = 20; updLoadPrev('disc'); }
+        else { ui.ldChip = 'custom'; document.querySelectorAll('[data-act="ldchip"]').forEach(function(x){x.classList.toggle('on',x.dataset.v==='custom');}); dInp.focus(); dInp.select(); }
+      }
+
+      // Globe 2-Mode Sync GB
       else if (a==='m-syncgb') {
         var sy = state.sims.find(function(x){return x.id===b.dataset.s;}); if (!sy) return;
         ui.syncMode = 'match';
@@ -644,17 +846,11 @@
           '<button type="submit" class="btn bt-sky blg">Save Synced Free Pool</button></form>');
         updSyncPrev();
       }
-      else if (a==='symode') {
-        var fSy = document.getElementById('fSyncGb');
-        if (fSy && b.dataset.v==='direct') document.getElementById('syPool').value = fSy.dataset.np || 0;
-        ui.syncMode = b.dataset.v; updSyncPrev();
-      }
-      else if (a==='symax') {
-        var uInp = document.querySelector('.sy-used[data-b="'+b.dataset.b+'"]');
-        if (uInp) { uInp.value = Number(uInp.value) >= Number(b.dataset.lim) ? 0 : b.dataset.lim; updSyncPrev(); }
-      }
+      else if (a==='symode') { var fSy=document.getElementById('fSyncGb'); if(fSy&&b.dataset.v==='direct') document.getElementById('syPool').value=fSy.dataset.np||0; ui.syncMode=b.dataset.v; updSyncPrev(); }
+      else if (a==='symax') { var uInp=document.querySelector('.sy-used[data-b="'+b.dataset.b+'"]'); if(uInp){uInp.value=Number(uInp.value)>=Number(b.dataset.lim)?0:b.dataset.lim; updSyncPrev();} }
       else if (a==='sybchip') { var pe=document.getElementById('syPool'); pe.value=r2((Number(pe.value)||0)+Number(b.dataset.v)); updSyncPrev(); }
 
+      // Globe Assign / Top-Up Slot (Strictly 3 Slots, 1/3/5/10 GB Chips, Personal Mode)
       else if (a==='m-buy') {
         var s = state.sims.find(function(x){return x.id===b.dataset.s;}); if (!s) return;
         var bid = b.dataset.b||'', sl = bid ? s.buyers.find(function(x){return x.id===bid;}) : null, top = !!sl;
@@ -670,7 +866,7 @@
           (!top ? '<div class="seg"><button type="button" class="segb '+(ui.buyMode==='buyer'?'on':'')+'" data-act="bmode" data-v="buyer">💰 Buyer Sale</button><button type="button" class="segb '+(ui.buyMode==='personal'?'on':'')+'" data-act="bmode" data-v="personal">👤 My Personal Use (₱0)</button></div>' : '') +
           '<div id="bQpW"><textarea id="qpTa" class="qpta" placeholder="⚡ Quick Paste: 09260454033 5gb * (auto-fills number, tier, GB & expiry)"></textarea></div>' +
           (!top ? '<div><label id="bNumLbl" class="lbl">Buyer Phone Number</label><input name="num" type="text" required class="inp" placeholder="09123456789" value="'+(ui.buyMode==='personal'?esc(state.cfg.personalPhone):'')+'" /></div>' : '<div class="rb xs"><span class="mut">'+(sl.personal?'👤 Personal Slot:':'Buyer:')+'</span><button type="button" class="cp" data-act="copy" data-v="'+esc(sl.number)+'">'+esc(sl.number)+' 📋</button></div>') +
-          '<div id="bTierW"><label class="lbl">Select Tier (6 Tiers)</label><div class="g6">'+TORD.map(function(k){var t=TIERS[k];return '<button type="button" class="tbtn '+(t.id===ui.tier?'on':'')+'" data-act="ptier" data-v="'+t.id+'"><span>'+t.em+'</span><strong class="xxs">'+t.sh+'</strong><span style="font-size:9px" class="mut">'+t.sb+'</span></button>';}).join('')+'</div></div>' +
+          '<div id="bTierW"><label class="lbl">Select Tier (6 Tiers)</label><div class="g6">'+TORD.map(function(k){var t=TIERS[k];return '<button type="button" class="tbtn '+(t.id===ui.tier?'on':'')+'" data-act="ptier" data-v="'+t.id+'">'+tDot(t.id)+'<strong class="xxs">'+t.sh+'</strong><span style="font-size:9px" class="mut">'+t.sb+'</span></button>';}).join('')+'</div></div>' +
           '<div class="g2"><div><label class="lbl">Data (GB)</label><input id="bGb" type="number" step="0.5" min="0.5" class="inp" value="'+initGb+'" /></div><div><label class="lbl">Total Price (₱)</label><input id="bPr" type="number" min="0" class="inp grn" style="font-weight:800" value="'+c.tot+'" /></div></div>' +
           '<div class="g4">'+GLOBE_DENOMS.map(function(g){return '<button type="button" class="cbtn" data-act="gbchip" data-v="'+g+'">'+g+' GB</button>';}).join('')+'</div>' +
           '<div id="bExtW"><label class="lbl">Extended Days (+₱3/day · 1GB = 1 base day)</label><div class="row"><button type="button" id="exM" class="sbtn" data-act="exstep" data-v="-1">−</button><input id="bExt" type="number" min="0" class="inp" style="text-align:center;font-weight:800" value="0" /><button type="button" id="exP" class="sbtn" data-act="exstep" data-v="1">+</button></div></div>' +
@@ -695,54 +891,75 @@
           '<button type="submit" class="btn bt-red blg">Confirm Removed &amp; Free Slot</button></form>');
       }
       else if (a==='rmchip') document.getElementById('rmBonus').value = b.dataset.v;
+
+      // Renew Globe Surf4All using proportional cash cost from loadCashCost
       else if (a==='renew') {
         var ns = state.sims.find(function(x){return x.id===b.dataset.s;}); if (!ns) return;
-        var cfg = GCFG[ns.type], now = Date.now();
-        ns.loadBalance = Math.max(0, r2(ns.loadBalance-cfg.cost)); ns.gbBalance = r2(ns.gbBalance+cfg.gb);
+        var cfg = GCFG[ns.type], now = Date.now(), cashSpent = spendSimLoad(ns, cfg.cost);
+        ns.gbBalance = r2(ns.gbBalance + cfg.gb);
         ns.promoExpiresAt = ((ns.active&&ns.promoExpiresAt>now)?ns.promoExpiresAt:now) + cfg.d*86400000;
-        ns.active = true; ns.cycleStart = now; ns.preAppAdj = 0;
-        state.ledger.push({ id:uid(), net:'globe', kind:'renew', simId:ns.id, simName:ns.name, gb:cfg.gb, cost:cfg.cost, amount:0, profit:0, date:now });
-        save(); render(); toast('Renewed '+ns.name+' (+'+cfg.gb+' GB)');
+        ns.active = true; ns.cycleStart = now; ns.cycleCost = cashSpent; ns.preAppAdj = 0;
+        state.ledger.push({ id:uid(), net:'globe', kind:'renew', simId:ns.id, simName:ns.name, gb:cfg.gb, loadAmt:cfg.cost, cost:cashSpent, amount:0, profit:0, date:now });
+        save(); render(); toast('Renewed '+ns.name+' (+'+cfg.gb+'GB · Cost '+php(cashSpent,true)+')');
       }
       else if (a==='m-gpnl') {
         var ps = state.sims.find(function(x){return x.id===b.dataset.s;}); if (!ps) return; var p = gPnl(ps);
         openM(ps.name+' — Profit & Break-Even', GCFG[ps.type].lbl+' · '+ps.number,
-          '<form id="fGpnl" data-s="'+esc(ps.id)+'" class="col"><div class="g2"><div class="stat"><div class="xxs mut">Cycle Sales</div><strong class="grn">'+php(p.rev)+'</strong></div><div class="stat"><div class="xxs mut">Cycle Cost</div><strong class="amb">'+php(p.cost,true)+'</strong></div><div class="stat"><div class="xxs mut">Cycle Net</div><strong class="'+(p.def?'amb':'grn')+'">'+(p.def?'-'+php(p.need):'+'+php(p.net))+'</strong></div><div class="stat"><div class="xxs mut">🎁 Bonus / 👤 Me</div><strong class="pur">+'+fGb(ps.bonusGb)+' · 👤 '+fGb(ps.personalGb)+'</strong></div></div>' +
+          '<form id="fGpnl" data-s="'+esc(ps.id)+'" class="col"><div class="g2"><div class="stat"><div class="xxs mut">Cycle Sales</div><strong class="grn">'+php(p.rev)+'</strong></div><div class="stat"><div class="xxs mut">Blended Promo Cost</div><strong class="amb">'+php(p.cost,true)+'</strong></div><div class="stat"><div class="xxs mut">Cycle Net</div><strong class="'+(p.def?'amb':'grn')+'">'+(p.def?'-'+php(p.need,true):'+'+php(p.net,true))+'</strong></div><div class="stat"><div class="xxs mut">🎁 Bonus / 👤 Me</div><strong class="pur">+'+fGb(ps.bonusGb)+' · 👤 '+fGb(ps.personalGb)+'</strong></div></div>' +
           '<div class="ban '+(p.def?'lck':'grn')+'">'+(p.def?'Need ~<strong>'+Math.ceil(p.need/10)+' GB @ ₱10/GB</strong> or <strong>'+Math.ceil(p.need/35)+'× ₱35 (5G·1D)</strong> to break even':'🎉 Promo cycle is in profit!')+'</div>' +
-          '<div class="g2"><div><label class="lbl">Custom Cycle Cost (₱)</label><input name="cc" type="number" step="0.5" class="inp" value="'+(ps.customCost!=null?ps.customCost:'')+'" placeholder="Auto ('+p.cost+')" /></div><div><label class="lbl">Pre-App Sales Adj (₱)</label><input name="adj" type="number" step="0.5" class="inp" value="'+(ps.preAppAdj||0)+'" /></div></div>' +
+          '<div class="g2"><div><label class="lbl">Custom Cycle Cost Override (₱)</label><input name="cc" type="number" step="0.25" class="inp" value="'+(ps.customCost!=null?ps.customCost:'')+'" placeholder="Auto ('+p.cost+')" /></div><div><label class="lbl">Pre-App Sales Adj (₱)</label><input name="adj" type="number" step="0.5" class="inp" value="'+(ps.preAppAdj||0)+'" /></div></div>' +
           '<div class="g2"><button type="submit" class="btn bt-sky">Save P&amp;L</button><button type="button" class="btn bt-gho" data-act="rst-cyc" data-s="'+esc(ps.id)+'">Reset New Cycle</button></div></form>');
       }
       else if (a==='rst-cyc') { var cs = state.sims.find(function(x){return x.id===b.dataset.s;}); if (cs) { cs.cycleStart=Date.now(); cs.preAppAdj=0; save(); closeM(); render(); toast('Reset P&L cycle'); } }
-      else if (a==='m-gload') {
-        var ls = state.sims.find(function(x){return x.id===b.dataset.s;}); if (!ls) return;
-        openM('Add Globe Load', esc(ls.name)+' · Current: '+php(ls.loadBalance),
-          '<form id="fGload" data-s="'+esc(ls.id)+'" class="col"><div class="g2"><div><label class="lbl">Load Added (₱)</label><input id="glA" type="number" min="1" required class="inp" value="300" /></div><div><label class="lbl">Cash Paid (₱)</label><input id="glC" type="number" min="0" step="0.5" required class="inp" value="'+r2(300*(1-(state.cfg.glbDisc||0)/100))+'" /></div></div><button type="submit" class="btn bt-sky blg">Add Load</button></form>');
-      }
       else if (a==='m-gsim') {
         var gs = b.dataset.s ? state.sims.find(function(x){return x.id===b.dataset.s;}) : null;
-        openM(gs?'Edit Globe SIM':'Add Globe SIM', 'Strictly 3 Surf4All Slots per SIM',
+        openM(gs?'Edit Globe SIM':'Add Globe SIM', 'Strictly 3 Surf4All Slots · Cumulative Load Cost Pool',
           '<form id="fGsim" data-s="'+(gs?esc(gs.id):'')+'" class="col"><div class="g2"><div><label class="lbl">SIM Name</label><input name="name" required class="inp" value="'+(gs?esc(gs.name):'Globe SIM '+(state.sims.length+1))+'" /></div><div><label class="lbl">Phone</label><input name="num" required class="inp" value="'+(gs?esc(gs.number):'09123456780')+'" /></div></div>' +
-          '<div class="g3"><div><label class="lbl">Type</label><select name="type" class="inp"><option value="regular" '+(!gs||gs.type==='regular'?'selected':'')+'>Regular 9GB</option><option value="heavy" '+(gs&&gs.type==='heavy'?'selected':'')+'>Heavy 50GB</option></select></div><div><label class="lbl">Pool GB</label><input name="gb" type="number" step="0.01" class="inp" value="'+(gs?gs.gbBalance:9)+'" /></div><div><label class="lbl">Load (₱)</label><input name="load" type="number" step="0.5" class="inp" value="'+(gs?gs.loadBalance:0)+'" /></div></div>' +
-          '<div><label class="lbl">Promo Expiry</label><input name="exp" type="datetime-local" class="inp" value="'+toInp(gs&&gs.promoExpiresAt?gs.promoExpiresAt:hrs(168))+'" /></div>' +
+          '<div class="g2"><div><label class="lbl">Type</label><select name="type" class="inp"><option value="regular" '+(!gs||gs.type==='regular'?'selected':'')+'>Regular 9GB (₱99)</option><option value="heavy" '+(gs&&gs.type==='heavy'?'selected':'')+'>Heavy 50GB (₱199)</option></select></div><div><label class="lbl">Free Pool GB</label><input name="gb" type="number" step="0.01" class="inp" value="'+(gs?gs.gbBalance:9)+'" /></div></div>' +
+          '<div class="g2"><div><label class="lbl">Load Balance (₱)</label><input name="load" type="number" step="0.5" class="inp" value="'+(gs?gs.loadBalance:0)+'" /></div><div><label class="lbl">Load Cash Cost (₱)</label><input name="lcost" type="number" step="0.25" class="inp" value="'+(gs?gs.loadCashCost:0)+'" /></div></div>' +
+          '<div class="g2"><div><label class="lbl">Promo Expiry</label><input name="exp" type="datetime-local" class="inp" value="'+toInp(gs&&gs.promoExpiresAt?gs.promoExpiresAt:hrs(168))+'" /></div><div><label class="lbl">Load Expiry (Optional)</label><input name="lexp" type="datetime-local" class="inp" value="'+(gs&&gs.loadExpiry?toInp(gs.loadExpiry):'')+'" /></div></div>' +
           '<label class="chk"><span>Promo Active</span><input name="act" type="checkbox" '+(!gs||gs.active?'checked':'')+' /></label>' +
-          '<button type="submit" class="btn bt-sky blg">Save SIM</button>'+(gs?'<button type="button" class="btn bt-reds blg" data-act="del-gsim" data-s="'+esc(gs.id)+'">Delete SIM</button>':'')+'</form>');
+          '<button type="submit" class="btn bt-sky blg">Save Globe SIM</button>'+(gs?'<button type="button" class="btn bt-reds blg" data-act="del-gsim" data-s="'+esc(gs.id)+'">Delete SIM</button>':'')+'</form>');
       }
-      else if (a==='del-gsim') { state.sims=state.sims.filter(function(x){return x.id!==b.dataset.s;}); save(); closeM(); render(); toast('SIM deleted'); }
+      else if (a==='del-gsim') { state.sims=state.sims.filter(function(x){return x.id!==b.dataset.s;}); save(); closeM(); render(); toast('Globe SIM deleted'); }
 
+      // Streamlined Smart PasaData / Extend Modal (2x2 Mode Grid + Inline Stepper + Multi-Line Bulk Paste)
       else if (a==='m-smdata') {
-        var h = state.smart.find(function(x){return x.id===b.dataset.id;})||hubSim(); ui.smMode = b.dataset.m||'gb10';
+        var h = state.smart.find(function(x){return x.id===b.dataset.id;})||hubSim();
+        ui.smMode = b.dataset.m||'gb10'; ui.smBatch = [];
+        var initQ = ui.smMode==='cust' ? 500 : 1;
         openM('Smart PasaData / Extend', esc(h.name)+' · '+fGb(mbToGb(h.mb))+' ('+fMb(h.mb)+') · Load '+php(h.load,true),
-          '<form id="fSmData" data-id="'+esc(h.id)+'" class="col"><input id="sdBuy" class="inp" placeholder="Buyer Phone / Note (optional)" />' +
-          '<div class="g3">'+SMORD.map(function(k){var m=SMODES[k];return '<button type="button" class="tbtn '+(m.id===ui.smMode?'on':'')+'" data-act="smmode" data-v="'+m.id+'"><strong class="xs">'+m.lb+'</strong><span class="xxs mut">'+m.sb+'</span></button>';}).join('')+'</div>' +
-          '<div id="sdGbW"><label class="lbl">GB Quantity (1,000 MB/GB)</label><input id="sdGb" type="number" min="1" class="inp" value="1" /><div class="g4" style="margin-top:5px;">'+[1,2,3,5].map(function(g){return '<button type="button" class="cbtn" data-act="sdgbc" data-v="'+g+'">'+g+' GB</button>';}).join('')+'</div></div>' +
-          '<div id="sdExW" class="hid"><label class="lbl">Extend Days (100 MB + ₱1 fee/day)</label><input id="sdEx" type="number" min="1" class="inp" value="1" /></div>' +
-          '<div id="sdCuW" class="hid"><label class="lbl">Custom MB</label><input id="sdCu" type="number" min="1" class="inp" value="1000" /></div>' +
+          '<form id="fSmData" data-id="'+esc(h.id)+'" class="col">' +
+          '<textarea id="sdBulk" class="qpta" placeholder="⚡ Quick / Bulk Paste (1 or many lines):&#10;09202035917 2000mb  (09 = ₱10/GB)&#10;9615410701 1000mb   (9 = ₱9/GB, 300mb = ₱5)"></textarea>' +
+          '<div id="sdBatchW" class="col hid"></div>' +
+          '<div id="sdSingleW" class="col">' +
+          '<input id="sdBuy" class="inp" placeholder="Buyer Phone / Note (optional)" />' +
+          '<div class="g2">'+SMORD.map(function(k){var m=SMODES[k]; var dot=m.c?'<span class="tdot" style="background:'+m.c+'"></span> ':''; return '<button type="button" class="tbtn '+(m.id===ui.smMode?'on':'')+'" data-act="smmode" data-v="'+m.id+'"><strong class="xs">'+dot+m.lb+'</strong><span class="xxs mut">'+m.sb+'</span></button>';}).join('')+'</div>' +
+          '<div><label id="sdQLbl" class="lbl">GB Quantity (1,000 MB/GB)</label><div class="row"><button type="button" class="sbtn" data-act="sdstep" data-v="-1">−</button><input id="sdQty" type="number" min="1" class="inp" style="text-align:center;font-weight:800" value="'+initQ+'" /><button type="button" class="sbtn" data-act="sdstep" data-v="1">+</button></div></div>' +
           '<div class="g2"><div><label class="lbl">Load Fee (₱1/tx)</label><input id="sdFee" type="number" min="0" class="inp" value="1" /></div><div><label class="lbl">Price (₱)</label><input id="sdPr" type="number" min="0" step="0.5" class="inp grn" style="font-weight:800" value="10" /></div></div>' +
-          '<div id="sdBan" class="ban"></div><button type="submit" id="sdSub" class="btn bt-grn blg">Send PasaData</button></form>');
+          '<div id="sdBan" class="ban"></div><button type="submit" id="sdSub" class="btn bt-grn blg">Send PasaData</button></div></form>');
         syncSmData(true);
       }
-      else if (a==='smmode') { ui.smMode=b.dataset.v; document.querySelectorAll('[data-act="smmode"]').forEach(function(x){x.classList.toggle('on',x.dataset.v===ui.smMode);}); syncSmData(true); }
-      else if (a==='sdgbc') { document.getElementById('sdGb').value=b.dataset.v; syncSmData(true); }
+      else if (a==='smmode') { ui.smMode=b.dataset.v; document.getElementById('sdQty').value = ui.smMode==='cust' ? 500 : 1; syncSmData(true); }
+      else if (a==='sdstep') {
+        var qi = document.getElementById('sdQty'), st = ui.smMode==='cust' ? 100 : 1;
+        qi.value = Math.max(ui.smMode==='cust'?50:1, (Number(qi.value)||1) + Number(b.dataset.v)*st);
+        syncSmData(true);
+      }
+      else if (a==='sb-rm') { ui.smBatch.splice(Number(b.dataset.idx), 1); renderSmBatch(); }
+      else if (a==='sb-clr') { ui.smBatch = []; var sbTa=document.getElementById('sdBulk'); if(sbTa) sbTa.value=''; renderSmBatch(); }
+      else if (a==='sb-send') {
+        var fB = document.getElementById('fSmData'), hB = fB && state.smart.find(function(x){return x.id===fB.dataset.id;}); if (!hB || !ui.smBatch.length) return;
+        var tMb = ui.smBatch.reduce(function(a,r){return a+r.mb;},0), tFee = ui.smBatch.reduce(function(a,r){return a+r.fee;},0);
+        if (hB.mb < tMb || hB.load < tFee) { toast('Insufficient Hub MB or Load'); return; }
+        var nowB = Date.now(), cnt = ui.smBatch.length;
+        ui.smBatch.forEach(function (r) {
+          var fCash = spendSimLoad(hB, r.fee), mCost = smMbShare(hB, r.mb), totC = r2(mCost + fCash);
+          hB.mb = Math.max(0, hB.mb - r.mb);
+          state.ledger.push({ id:uid(), net:'smart', kind:'sm_data', simId:hB.id, simName:hB.name, buyer:r.phone, mb:r.mb, fee:r.fee, feeCost:fCash, amount:r.price, cost:totC, profit:r2(r.price - totC), date:nowB });
+        });
+        ui.smBatch = []; save(); closeM(); render(); toast('Logged '+cnt+' PasaData sends!');
+      }
 
       else if (a==='m-smsync') {
         var sh = state.smart.find(function(x){return x.id===b.dataset.id;})||hubSim(), trkGb = mbToGb(sh.mb);
@@ -756,38 +973,43 @@
       }
       else if (a==='m-smreg') {
         var rh = state.smart.find(function(x){return x.id===b.dataset.id;})||hubSim(), rhp = smHubPnl(rh);
-        openM('Register All Data 599', '72×1,024 = 73,728 MB · Hub Load: '+php(rh.load,true),
+        openM('Register All Data 599', '72×1,024 = 73,728 MB · Hub Load: '+php(rh.load,true)+' (Cost '+php(rh.loadCashCost,true)+')',
           '<form id="fSmReg" data-id="'+esc(rh.id)+'" class="col">' +
-          (rhp.def ? '<div class="ban purb">Previous cycle cash deficit (<strong>-'+php(rhp.need,true)+'</strong>) will be closed out as 👤 Personal Consumption when starting the new 599 cycle.</div>' : '') +
+          (rhp.def ? '<div class="ban purb">Previous cycle deficit (<strong>-'+php(rhp.need,true)+'</strong>) will be closed as 👤 Personal Consumption.</div>' : '') +
           '<div class="g3"><div><label class="lbl">MB</label><input id="srMb" type="number" class="inp" value="73728" /></div><div><label class="lbl">Load Cost</label><input id="srCost" type="number" class="inp" value="599" /></div><div><label class="lbl">Days</label><input id="srD" type="number" class="inp" value="30" /></div></div>' +
-          '<label class="chk"><span>Deduct ₱599 from Hub Load</span><input id="srFL" type="checkbox" '+(rh.load>=599?'checked':'')+' /></label><button type="submit" class="btn bt-grn blg">Activate All Data 599</button></form>');
+          '<label class="chk"><span>Deduct ₱599 from Hub Load Pool</span><input id="srFL" type="checkbox" '+(rh.load>=599?'checked':'')+' /></label><button type="submit" class="btn bt-grn blg">Activate All Data 599</button></form>');
       }
       else if (a==='m-smpasa') {
         var ps2 = state.smart.find(function(x){return x.id===b.dataset.id;}); if (!ps2) return;
-        openM('Pasaload / PasaPromo', esc(ps2.name)+' · Load: '+php(ps2.load,true)+' ('+ps2.disc+'% disc)',
-          '<form id="fSmPasa" data-id="'+esc(ps2.id)+'" class="col"><input id="spNote" class="inp" placeholder="Buyer Phone / Promo (optional)" /><div class="g2"><div><label class="lbl">Load Sent (₱)</label><input id="spAmt" type="number" min="1" required class="inp" value="100" /></div><div><label class="lbl">Cash Paid (₱)</label><input id="spPr" type="number" min="0" step="0.5" required class="inp grn" value="100" /></div></div><label class="chk"><span>Deduct ₱1 Smart transfer fee</span><input id="spFee" type="checkbox" checked /></label><button type="submit" class="btn bt-sky blg">Confirm Pasaload</button></form>');
-      }
-      else if (a==='m-smload') {
-        var sls = state.smart.find(function(x){return x.id===b.dataset.id;}); if (!sls) return;
-        openM('Add Smart Load', esc(sls.name)+' · Current: '+php(sls.load,true),
-          '<form id="fSmLoad" data-id="'+esc(sls.id)+'" class="col"><div class="g3"><div><label class="lbl">Load (₱)</label><input id="slA" type="number" min="1" required class="inp" value="500" /></div><div><label class="lbl">Disc %</label><input id="slD" type="number" min="0" max="90" step="0.5" class="inp sky" value="'+sls.disc+'" /></div><div><label class="lbl">Cash Paid</label><input id="slC" type="number" min="0" step="0.5" class="inp amb" value="'+r2(500*(1-sls.disc/100))+'" /></div></div><button type="submit" class="btn bt-sky blg">Add Smart Load</button></form>');
+        openM('Pasaload / Promo Sale', esc(ps2.name)+' · Load: '+php(ps2.load,true)+' (Cost '+php(ps2.loadCashCost,true)+')',
+          '<form id="fSmPasa" data-id="'+esc(ps2.id)+'" class="col"><input id="spNote" class="inp" placeholder="Buyer Phone / Promo (optional)" /><div class="g3"><div><label class="lbl">Load Sent (₱)</label><input id="spAmt" type="number" min="1" required class="inp" value="100" /></div><div><label class="lbl">Fee (₱)</label><input id="spFee" type="number" min="0" step="0.5" class="inp" value="1" /></div><div><label class="lbl">Cash Paid (₱)</label><input id="spPr" type="number" min="0" step="0.5" required class="inp grn" style="font-weight:800" value="100" /></div></div><button type="submit" class="btn bt-sky blg">Confirm Pasaload</button></form>');
       }
       else if (a==='m-smpull') {
         var h2 = hubSim(), tgt = b.dataset.t||(h2?h2.id:state.smart[0].id), src = b.dataset.s||(state.smart.find(function(x){return x.id!==tgt&&x.load>1;})||state.smart[0]).id;
-        openM('Transfer Smart Load (-₱1 Fee)', 'Pull load to Data Hub',
-          '<form id="fSmPull" class="col"><div class="g2"><div><label class="lbl">From (-Amt - ₱1)</label><select id="plS" class="inp">'+state.smart.map(function(x){return '<option value="'+esc(x.id)+'" '+(x.id===src?'selected':'')+'>'+esc(x.name)+' ('+php(x.load)+')</option>';}).join('')+'</select></div><div><label class="lbl">To (+Amt)</label><select id="plT" class="inp">'+state.smart.map(function(x){return '<option value="'+esc(x.id)+'" '+(x.id===tgt?'selected':'')+'>'+esc(x.name)+' ('+php(x.load)+')</option>';}).join('')+'</select></div></div><div><label class="lbl">Amount (₱)</label><input id="plA" type="number" min="1" required class="inp" value="200" /></div><button type="submit" class="btn bt-sky blg">Transfer Load (-₱1 Fee)</button></form>');
+        openM('⬅ Pull / Transfer Smart Load', 'Moves proportional cash cost pool into destination SIM',
+          '<form id="fSmPull" class="col"><div class="g2"><div><label class="lbl">From (-Amt - Fee)</label><select id="plS" class="inp">'+state.smart.map(function(x){return '<option value="'+esc(x.id)+'" '+(x.id===src?'selected':'')+'>'+esc(x.name)+' ('+php(x.load)+')</option>';}).join('')+'</select></div><div><label class="lbl">To (+Amt)</label><select id="plT" class="inp">'+state.smart.map(function(x){return '<option value="'+esc(x.id)+'" '+(x.id===tgt?'selected':'')+'>'+esc(x.name)+' ('+php(x.load)+')</option>';}).join('')+'</select></div></div>' +
+          '<div class="g2"><div><label class="lbl">Load Amount (₱)</label><input id="plA" type="number" min="1" required class="inp" value="200" /></div><div><label class="lbl">Transfer Fee (₱)</label><input id="plF" type="number" min="0" step="0.5" class="inp" value="1" /></div></div>' +
+          '<div><label class="lbl">Overwrite Destination Load Expiry (Optional)</label><input id="plExp" type="datetime-local" class="inp" value="" />' +
+          '<div class="g4" style="margin-top:5px;">'+[[0,'Keep'],[15,'+15d'],[30,'+30d'],[60,'+60d']].map(function(p){return '<button type="button" class="cbtn" data-act="expchip" data-t="plExp" data-d="'+p[0]+'">'+p[1]+'</button>';}).join('')+'</div></div>' +
+          '<button type="submit" class="btn bt-sky blg">Transfer Load &amp; Cost</button></form>');
       }
       else if (a==='m-smedit') {
         var es = b.dataset.id ? state.smart.find(function(x){return x.id===b.dataset.id;}) : null;
-        openM(es?'Edit Smart SIM':'Add Smart SIM', '1 Data Hub + Pasaload SIMs',
-          '<form id="fSmEdit" data-id="'+(es?esc(es.id):'')+'" class="col"><div class="g2"><div><label class="lbl">Name</label><input name="name" required class="inp" value="'+(es?esc(es.name):'Smart Load '+state.smart.length)+'" /></div><div><label class="lbl">Phone</label><input name="num" required class="inp" value="'+(es?esc(es.number):'09123456700')+'" /></div></div><div class="g3"><div><label class="lbl">Role</label><select name="role" class="inp"><option value="load" '+(!es||es.role==='load'?'selected':'')+'>Pasaload</option><option value="data" '+(es&&es.role==='data'?'selected':'')+'>Data Hub</option></select></div><div><label class="lbl">Load (₱)</label><input name="load" type="number" step="0.5" class="inp" value="'+(es?es.load:0)+'" /></div><div><label class="lbl">Disc %</label><input name="disc" type="number" step="0.5" class="inp" value="'+(es?es.disc:20)+'" /></div></div><div><label class="lbl">MB Stock</label><input name="mb" type="number" class="inp" value="'+(es?es.mb:0)+'" /></div><button type="submit" class="btn bt-sky blg">Save Smart SIM</button></form>');
+        openM(es?'Edit Smart SIM':'Add Smart SIM', '1 PasaData Hub + Pasaload SIMs',
+          '<form id="fSmEdit" data-id="'+(es?esc(es.id):'')+'" class="col"><div class="g2"><div><label class="lbl">Name</label><input name="name" required class="inp" value="'+(es?esc(es.name):'Smart Load '+state.smart.length)+'" /></div><div><label class="lbl">Phone</label><input name="num" required class="inp" value="'+(es?esc(es.number):'09123456700')+'" /></div></div>' +
+          '<div class="g2"><div><label class="lbl">Role</label><select name="role" class="inp"><option value="load" '+(!es||es.role==='load'?'selected':'')+'>Pasaload SIM</option><option value="data" '+(es&&es.role==='data'?'selected':'')+'>PasaData Hub</option></select></div><div><label class="lbl">MB Stock</label><input name="mb" type="number" class="inp" value="'+(es?es.mb:0)+'" /></div></div>' +
+          '<div class="g2"><div><label class="lbl">Load Balance (₱)</label><input name="load" type="number" step="0.5" class="inp" value="'+(es?es.load:0)+'" /></div><div><label class="lbl">Load Cash Cost (₱)</label><input name="lcost" type="number" step="0.25" class="inp" value="'+(es?es.loadCashCost:0)+'" /></div></div>' +
+          '<div class="g2"><div><label class="lbl">Load Expiry</label><input name="lexp" type="datetime-local" class="inp" value="'+(es&&es.loadExpiry?toInp(es.loadExpiry):'')+'" /></div><div><label class="lbl">Promo Expiry (Hub)</label><input name="pexp" type="datetime-local" class="inp" value="'+(es&&es.exp?toInp(es.exp):'')+'" /></div></div>' +
+          '<button type="submit" class="btn bt-sky blg">Save Smart SIM</button></form>');
       }
+
+      // DITO GB Resell
       else if (a==='m-dito') {
         ui.dtRate = '10';
         openM('🟥 Sell DITO GB', 'Supplier Cost: '+php(state.cfg.ditoCost,true)+'/GB · Today: '+ditoTodayCnt()+'/5',
-          '<form id="fDito" class="col"><input id="dtBuy" class="inp" placeholder="Buyer Phone (optional)" /><div class="g3">'+[['10','🟢 ₱10/GB'],['9','🟡 ₱9/GB'],['c','Custom']].map(function(r){return '<button type="button" class="tbtn '+(ui.dtRate===r[0]?'on':'')+'" data-act="dtrate" data-v="'+r[0]+'"><strong class="xs">'+r[1]+'</strong></button>';}).join('')+'</div>' +
+          '<form id="fDito" class="col"><input id="dtBuy" class="inp" placeholder="Buyer Phone (optional)" /><div class="g3">'+[['10','₱10/GB'],['9','₱9/GB'],['c','Custom']].map(function(r){return '<button type="button" class="tbtn '+(ui.dtRate===r[0]?'on':'')+'" data-act="dtrate" data-v="'+r[0]+'"><strong class="xs">'+r[1]+'</strong></button>';}).join('')+'</div>' +
           '<div class="g3"><div><label class="lbl">GB</label><input id="dtGb" type="number" step="0.5" min="0.5" class="inp" value="1" /></div><div><label class="lbl">Cost/GB (₱)</label><input id="dtCost" type="number" step="0.25" min="0" class="inp amb" value="'+state.cfg.ditoCost+'" /></div><div><label class="lbl">Total Sell (₱)</label><input id="dtPr" type="number" step="0.5" min="0" class="inp grn" style="font-weight:800" value="10" /></div></div>' +
-          '<div class="g4">'+[1,2,3,5].map(function(g){return '<button type="button" class="cbtn" data-act="dtgbc" data-v="'+g+'">'+g+' GB</button>';}).join('')+'</div><div id="dtBan" class="ban"></div><button type="submit" class="btn bt-red blg">Log DITO Sale</button></form>');
+          '<div class="g5">'+[1,2,3,5,10].map(function(g){return '<button type="button" class="cbtn" data-act="dtgbc" data-v="'+g+'">'+g+' GB</button>';}).join('')+'</div><div id="dtBan" class="ban"></div><button type="submit" class="btn bt-red blg">Log DITO Sale</button></form>');
         syncDito(true);
       }
       else if (a==='dtrate') { ui.dtRate=b.dataset.v; document.querySelectorAll('[data-act="dtrate"]').forEach(function(x){x.classList.toggle('on',x.dataset.v===ui.dtRate);}); syncDito(true); }
@@ -796,11 +1018,36 @@
         openM('DITO Supplier & Stock Settings', '', '<form id="fDitoCfg" class="col"><div class="g2"><div><label class="lbl">Default Cost/GB (₱)</label><input id="dcC" type="number" step="0.25" min="0" class="inp" value="'+state.cfg.ditoCost+'" /></div><div><label class="lbl">Optional Stock GB</label><input id="dcS" type="number" step="0.5" min="0" class="inp" value="'+(state.cfg.ditoStock||0)+'" /></div></div><button type="submit" class="btn bt-sky blg">Save</button></form>');
       }
       else if (a==='del-led') { state.ledger=state.ledger.filter(function(x){return x.id!==b.dataset.id;}); save(); render(); toast('Entry removed'); }
+
+      // Settings & Granular Per-Network / Clean-Slate / Sales-Only Resets
       else if (a==='settings') {
-        openM('Settings & Backup', 'Storage: '+KEY+' · Globe Fixed 3 Slots/SIM',
-          '<div class="col"><div class="g2"><button class="btn bt-sky" data-act="export">⬇️ Export JSON</button><button class="btn bt-gho" data-act="import">⬆️ Import JSON</button></div>' +
-          '<form id="fCfg" class="col" style="margin-top:4px;"><div class="g2"><div><label class="lbl">My Personal Number / Label</label><input id="cfPn" type="text" class="inp" placeholder="My Personal SIM" value="'+esc(state.cfg.personalPhone||'My Personal SIM')+'" /></div><div><label class="lbl">Globe Load Disc %</label><input id="cfGd" type="number" min="0" max="90" step="0.5" class="inp" value="'+(state.cfg.glbDisc||0)+'" /></div></div><button type="submit" class="btn bt-skys">Save Preferences</button></form>' +
-          '<button class="btn bt-reds" data-act="hard-reset">'+(ui.arm?'⚠️ Tap Again to Confirm Reset':'Reset Demo Data')+'</button></div>');
+        openM('Settings & Backup', 'Storage: '+KEY+' · Last Backup: '+(state.backupAt?fDt(state.backupAt):'Never'),
+          '<div class="col">' +
+          '<div class="g2"><button class="btn bt-sky" data-act="export">⬇️ Export JSON</button><button class="btn bt-gho" data-act="import">⬆️ Import JSON</button></div>' +
+          '<div><label class="lbl">Theme Mode</label><div class="seg"><button type="button" class="segb '+(state.cfg.theme!=='daylight'?'on':'')+'" data-act="theme-set" data-v="midnight">🌌 Midnight</button><button type="button" class="segb '+(state.cfg.theme==='daylight'?'on':'')+'" data-act="theme-set" data-v="daylight">☀️ Daylight</button></div></div>' +
+          '<form id="fCfg" class="col"><div><label class="lbl">My Personal Number / Label (Globe Personal Slot)</label><div class="row"><input id="cfPn" type="text" class="inp" placeholder="My Personal SIM" value="'+esc(state.cfg.personalPhone||'My Personal SIM')+'" /><button type="submit" class="btn bt-skys" style="height:38px;">Save</button></div></div></form>' +
+          '<div class="st">🧹 DATA RESET &amp; CLEAN SLATE</div>' +
+          '<button class="btn bt-gho" data-act="m-reset" data-rt="sales">🧾 Clear Sales History Only (Keep SIMs &amp; Pools)</button>' +
+          '<div class="g3"><button class="btn bsm bt-reds" data-act="m-reset" data-rt="globe">🌐 Reset Globe</button><button class="btn bsm bt-reds" data-act="m-reset" data-rt="smart">🟩 Reset Smart</button><button class="btn bsm bt-reds" data-act="m-reset" data-rt="dito">🟥 Reset DITO</button></div>' +
+          '<div class="g2"><button class="btn bt-red" data-act="m-reset" data-rt="clean">🗑️ Full Clean Reset</button><button class="btn bt-gho" data-act="m-reset" data-rt="demo">🧪 Load Sample Demo</button></div></div>');
+      }
+      else if (a==='m-reset') {
+        var rt = b.dataset.rt;
+        var titles = { sales:'🧾 Clear Sales History Only', globe:'🌐 Reset Globe Only', smart:'🟩 Reset Smart Only', dito:'🟥 Reset DITO Only', clean:'🗑️ Full Clean Reset (All Networks)', demo:'🧪 Load Sample Demo Data' };
+        var descs = {
+          sales:'Clears ledger transactions while keeping all SIMs, active buyer slots, GB/MB balances, and cumulative load/cost pools intact.',
+          globe:'Clears all Globe SIMs to empty (0 SIMs) and removes Globe sales. Smart & DITO stay completely untouched.',
+          smart:'Resets Smart to 10 blank SIMs (1 Hub + 9 Load SIMs with 0 MB/load/cost/expiries) and removes Smart sales. Globe & DITO stay untouched.',
+          dito:'Resets DITO stock to 0, today sends to 0, supplier cost to ₱7/GB, and removes DITO sales. Globe & Smart stay untouched.',
+          clean:'Starts completely from scratch: 0 Globe SIMs, 10 blank Smart SIMs, 0 DITO stock, and 0 sales history (preserves your Theme).',
+          demo:'Replaces current data with sample Globe, Smart & DITO demo entries for testing.'
+        };
+        openM(titles[rt]||'Confirm Reset', 'Safety Check',
+          '<form id="fReset" data-rt="'+rt+'" class="col">' +
+          '<div class="ban err">'+esc(descs[rt]||'')+'</div>' +
+          '<div class="slf rb"><span class="xs mut">Tip: Save a backup before resetting</span><button type="button" class="btn bsm bt-sky" data-act="export">⬇️ Export JSON</button></div>' +
+          (rt==='sales' ? '<div><label class="lbl">Which Sales History to Clear?</label><select id="rsNet" class="inp"><option value="all">All Networks Sales</option><option value="globe">🌐 Globe Sales Only</option><option value="smart">🟩 Smart Sales Only</option><option value="dito">🟥 DITO Sales Only</option></select></div><label class="chk"><span>Also reset SIM cycle P&amp;L start timestamps</span><input id="rsCyc" type="checkbox" /></label>' : '') +
+          '<div class="g2"><button type="button" class="btn bt-gho" data-act="settings">← Back</button><button type="submit" class="btn bt-red">Confirm Reset</button></div></form>');
       }
       else if (a==='export') {
         state.backupAt = Date.now(); save();
@@ -808,15 +1055,16 @@
         ln.href = u; ln.download = 'surftrack-backup-'+new Date().toISOString().slice(0,10)+'.json'; document.body.appendChild(ln); ln.click(); document.body.removeChild(ln); URL.revokeObjectURL(u); toast('Backup exported');
       }
       else if (a==='import') document.getElementById('impFile').click();
-      else if (a==='hard-reset') { if (!ui.arm) { ui.arm=true; b.textContent='⚠️ Tap Again to Confirm Reset'; return; } state=seedState(); save(); closeM(); render(); toast('Reset to demo data'); }
     });
 
-    // Live input listeners
+    // Live Input Listeners
     document.addEventListener('input', function (e) {
       var id = e.target.id;
       if (id==='slSearch') { ui.slQ=e.target.value; render(); var el=document.getElementById('slSearch'); if(el){el.focus();el.setSelectionRange(ui.slQ.length,ui.slQ.length);} }
       else if (id==='simSearch') { ui.simQ=e.target.value; render(); var el2=document.getElementById('simSearch'); if(el2){el2.focus();el2.setSelectionRange(ui.simQ.length,ui.simQ.length);} }
       else if (id==='syTot' || id==='syPool' || (e.target.classList && e.target.classList.contains('sy-used'))) updSyncPrev();
+      else if (id==='ldAmt' || id==='ldDisc') updLoadPrev('disc');
+      else if (id==='ldCash') updLoadPrev('cash');
       else if (id==='ssGb') updSmSync('gb');
       else if (id==='ssMb') updSmSync('mb');
       else if (id==='bGb' || id==='bExt') syncBuy(ui.buyMode!=='personal');
@@ -829,16 +1077,52 @@
         if (r.ext!=null) document.getElementById('bExt').value = r.ext;
         syncBuy(!r.exp); if (r.exp) document.getElementById('bDt').value = toInp(r.exp);
       }
-      else if (['sdGb','sdEx','sdCu','sdPr','sdFee'].indexOf(id)>=0) syncSmData(id!=='sdPr' && id!=='sdFee');
-      else if (id==='slA' || id==='slD') { var la=Number(document.getElementById('slA').value)||0, ld=Number(document.getElementById('slD').value)||0; document.getElementById('slC').value=r2(la*(1-ld/100)); }
-      else if (id==='slC') { var la2=Number(document.getElementById('slA').value)||0, lc=Number(e.target.value)||0; if(la2>0) document.getElementById('slD').value=Math.max(0,r2((1-lc/la2)*100)); }
+      else if (id==='sdBulk') {
+        var rows = parseSmartBulk(e.target.value);
+        if (rows.length >= 2) { ui.smBatch = rows; renderSmBatch(); }
+        else {
+          ui.smBatch = [];
+          if (rows.length === 1) {
+            var r1 = rows[0]; document.getElementById('sdBuy').value = r1.phone;
+            ui.smMode = r1.mode;
+            document.getElementById('sdQty').value = r1.mode==='gb10'||r1.mode==='gb9' ? r2(r1.mb/1000) : r1.mode==='ext' ? Math.max(1,Math.round(r1.mb/100)) : r1.mb;
+            document.getElementById('sdPr').value = r1.price; document.getElementById('sdFee').value = 1;
+          }
+          renderSmBatch();
+        }
+      }
+      else if (e.target.classList && e.target.classList.contains('sb-pr')) {
+        var ix = Number(e.target.dataset.idx);
+        if (ui.smBatch[ix]) { ui.smBatch[ix].price = Math.max(0, r2(e.target.value)); renderSmBatch(); var re=document.querySelector('.sb-pr[data-idx="'+ix+'"]'); if(re) re.focus(); }
+      }
+      else if (['sdQty','sdPr','sdFee'].indexOf(id)>=0) syncSmData(id==='sdQty');
       else if (['dtGb','dtCost','dtPr'].indexOf(id)>=0) { if (id==='dtPr') ui.dtRate='c'; syncDito(id!=='dtPr'); }
     });
 
-    // Form submit handlers
+    // Form Submit Handlers
     document.addEventListener('submit', function (e) {
       e.preventDefault(); var f = e.target, id = f.id, now = Date.now();
-      if (id==='fSyncGb') {
+      if (id==='fExp') {
+        var net = f.dataset.net, fld = f.dataset.f, obj = net==='smart' ? state.smart.find(function(x){return x.id===f.dataset.id;}) : state.sims.find(function(x){return x.id===f.dataset.id;});
+        if (!obj) return;
+        var nv = document.getElementById('exDt').value ? ms(document.getElementById('exDt').value) : null;
+        if (fld==='promo') { if (net==='smart') obj.exp = nv; else obj.promoExpiresAt = nv; }
+        else obj.loadExpiry = nv;
+        save(); closeM(); render(); toast('Updated expiry on '+obj.name);
+      }
+      else if (id==='fLoad') {
+        var lNet = f.dataset.net, lSim = lNet==='smart' ? state.smart.find(function(x){return x.id===f.dataset.id;}) : state.sims.find(function(x){return x.id===f.dataset.id;});
+        if (!lSim) return;
+        var addA = Math.max(0, r2(document.getElementById('ldAmt').value)), addC = Math.max(0, r2(document.getElementById('ldCash').value)), dPct = Math.min(95, Math.max(0, r2(document.getElementById('ldDisc').value)));
+        setSimBal(lSim, r2(simBal(lSim) + addA));
+        lSim.loadCashCost = r2((lSim.loadCashCost||0) + addC);
+        lSim.lastDisc = dPct;
+        var ovExp = document.getElementById('ldExp').value;
+        if (ovExp) lSim.loadExpiry = ms(ovExp);
+        state.ledger.push({ id:uid(), net:lNet, kind:lNet==='smart'?'sm_load':'load', simId:lSim.id, simName:lSim.name, loadAmt:addA, cost:addC, amount:0, profit:0, date:now });
+        save(); closeM(); render(); toast('Pool: '+php(simBal(lSim),true)+' load · '+php(lSim.loadCashCost,true)+' cost');
+      }
+      else if (id==='fSyncGb') {
         var s = state.sims.find(function(x){return x.id===f.dataset.s;}); if (!s) return;
         if (ui.syncMode === 'match') {
           f.querySelectorAll('.sy-used').forEach(function(inp){
@@ -864,14 +1148,8 @@
           var pgb = Math.max(0.5, r2(document.getElementById('bGb').value)), pexp = ms(document.getElementById('bDt').value) || (s2.promoExpiresAt||hrs(168));
           if (document.getElementById('bDed').checked) s2.gbBalance = Math.max(0, r2(s2.gbBalance - pgb));
           s2.personalGb = r2((s2.personalGb||0) + pgb);
-          if (sl) {
-            sl.gb = r2(sl.gb + pgb); sl.expiresAt = pexp;
-            state.ledger.push({ id:uid(), net:'globe', kind:'personal', simId:s2.id, simName:s2.name, buyer:sl.number, gb:pgb, amount:0, cost:0, profit:0, date:now });
-          } else {
-            var pnum = (f.elements.num.value.trim() || state.cfg.personalPhone || 'My Personal SIM');
-            s2.buyers.push({ id:uid(), number:pnum, gb:pgb, usedGb:0, expiresAt:pexp, circles:['t10'], totalPaid:0, extDays:0, extFee:0, noExt:false, personal:true });
-            state.ledger.push({ id:uid(), net:'globe', kind:'personal', simId:s2.id, simName:s2.name, buyer:pnum, gb:pgb, amount:0, cost:0, profit:0, date:now });
-          }
+          if (sl) { sl.gb = r2(sl.gb + pgb); sl.expiresAt = pexp; state.ledger.push({ id:uid(), net:'globe', kind:'personal', simId:s2.id, simName:s2.name, buyer:sl.number, gb:pgb, amount:0, cost:0, profit:0, date:now }); }
+          else { var pnum = (f.elements.num.value.trim() || state.cfg.personalPhone || 'My Personal SIM'); s2.buyers.push({ id:uid(), number:pnum, gb:pgb, usedGb:0, expiresAt:pexp, circles:['t10'], totalPaid:0, extDays:0, extFee:0, noExt:false, personal:true }); state.ledger.push({ id:uid(), net:'globe', kind:'personal', simId:s2.id, simName:s2.name, buyer:pnum, gb:pgb, amount:0, cost:0, profit:0, date:now }); }
           save(); closeM(); render(); toast('👤 Logged '+fGb(pgb)+' Personal Use'); return;
         }
         var c = calcG(ui.tier, parseFloat(document.getElementById('bGb').value), parseInt(document.getElementById('bExt').value,10));
@@ -893,10 +1171,7 @@
         if (rec > 0) {
           rs.gbBalance = r2(rs.gbBalance + rec);
           if (rb.personal) rs.personalGb = Math.max(0, r2((rs.personalGb||0) - rec));
-          else {
-            rs.bonusGb = r2(rs.bonusGb + rec); state.bonusGbReclaimed = r2(state.bonusGbReclaimed + rec);
-            state.ledger.push({ id:uid(), net:'globe', kind:'bonus', simId:rs.id, simName:rs.name, buyer:rb.number, gb:rec, amount:0, cost:0, profit:0, date:now });
-          }
+          else { rs.bonusGb = r2(rs.bonusGb + rec); state.bonusGbReclaimed = r2(state.bonusGbReclaimed + rec); state.ledger.push({ id:uid(), net:'globe', kind:'bonus', simId:rs.id, simName:rs.name, buyer:rb.number, gb:rec, amount:0, cost:0, profit:0, date:now }); }
         }
         rs.buyers = rs.buyers.filter(function(x){return x.id!==rb.id;});
         save(); closeM(); render(); toast(rec>0 ? (rb.personal ? 'Returned '+fGb(rec)+' to Free Pool' : 'Freed slot + 🎁 '+fGb(rec)+' reclaimed!') : 'Slot freed');
@@ -906,26 +1181,24 @@
         var cc = f.elements.cc.value.trim(); ps.customCost = cc==='' ? null : Math.max(0, r2(cc)); ps.preAppAdj = r2(f.elements.adj.value);
         save(); closeM(); render(); toast('Saved P&L');
       }
-      else if (id==='fGload') {
-        var ls = state.sims.find(function(x){return x.id===f.dataset.s;}), la = r2(document.getElementById('glA').value), lc = r2(document.getElementById('glC').value);
-        ls.loadBalance = r2(ls.loadBalance+la); state.ledger.push({ id:uid(), net:'globe', kind:'load', simId:ls.id, simName:ls.name, loadAmt:la, cost:lc, amount:0, profit:0, date:now });
-        save(); closeM(); render(); toast('Added '+php(la)+' load');
-      }
       else if (id==='fGsim') {
         var gid = f.dataset.s, ex = gid ? state.sims.find(function(x){return x.id===gid;}) : null;
-        var d = { name:f.elements.name.value.trim(), number:f.elements.num.value.trim(), type:f.elements.type.value, gbBalance:Math.max(0,r2(f.elements.gb.value)), loadBalance:Math.max(0,r2(f.elements.load.value)), active:f.elements.act.checked, promoExpiresAt:ms(f.elements.exp.value)||hrs(168) };
-        if (ex) Object.assign(ex, d); else state.sims.push(Object.assign({ id:uid(), bonusGb:0, personalGb:0, cycleStart:now, preAppAdj:0, customCost:null, buyers:[] }, d));
+        var lb = Math.max(0, r2(f.elements.load.value)), lc = lb<=0 ? 0 : Math.max(0, r2(f.elements.lcost.value));
+        var d = { name:f.elements.name.value.trim(), number:f.elements.num.value.trim(), type:f.elements.type.value, gbBalance:Math.max(0,r2(f.elements.gb.value)), loadBalance:lb, loadCashCost:lc, active:f.elements.act.checked, promoExpiresAt:ms(f.elements.exp.value)||hrs(168), loadExpiry:f.elements.lexp.value?ms(f.elements.lexp.value):null };
+        if (ex) Object.assign(ex, d); else state.sims.push(Object.assign({ id:uid(), bonusGb:0, personalGb:0, lastDisc:avgDisc(lb,lc), cycleStart:now, cycleCost:d.active?GCFG[d.type].cost:0, preAppAdj:0, customCost:null, buyers:[] }, d));
         save(); closeM(); render(); toast('Saved Globe SIM');
       }
       else if (id==='fSmData') {
+        if (ui.smBatch.length >= 2) return;
         var h = state.smart.find(function(x){return x.id===f.dataset.id;}), m = SMODES[ui.smMode]||SMODES.gb10;
-        var mb = m.k==='gb' ? Math.round((parseFloat(document.getElementById('sdGb').value)||1)*1000) : m.k==='ext' ? (parseInt(document.getElementById('sdEx').value,10)||1)*100 : m.k==='mb' ? m.mb : (parseInt(document.getElementById('sdCu').value,10)||1000);
+        var q = Math.max(1, Number(document.getElementById('sdQty').value)||1);
+        var mb = m.k==='gb' ? Math.round(q*1000) : m.k==='ext' ? Math.round(q)*100 : Math.round(q);
         var pr2 = r2(document.getElementById('sdPr').value), fee = r2(document.getElementById('sdFee').value);
         if (h.mb<mb || h.load<fee) return;
-        var rt = 1-(h.disc||20)/100, cost = r2((mb*(599*rt/73728))+fee*rt);
-        h.mb -= mb; h.load = r2(h.load-fee);
-        state.ledger.push({ id:uid(), net:'smart', kind:'sm_data', simId:h.id, simName:h.name, buyer:document.getElementById('sdBuy').value.trim(), mb:mb, fee:fee, amount:pr2, cost:cost, profit:r2(pr2-cost), date:now });
-        save(); closeM(); render(); toast('Sent '+fMb(mb));
+        var fCash = spendSimLoad(h, fee), mCost = smMbShare(h, mb), cost = r2(mCost + fCash);
+        h.mb -= mb;
+        state.ledger.push({ id:uid(), net:'smart', kind:'sm_data', simId:h.id, simName:h.name, buyer:document.getElementById('sdBuy').value.trim(), mb:mb, fee:fee, feeCost:fCash, amount:pr2, cost:cost, profit:r2(pr2-cost), date:now });
+        save(); closeM(); render(); toast('Sent '+fMb(mb)+' ('+php(pr2)+')');
       }
       else if (id==='fSmSync') {
         var sh = state.smart.find(function(x){return x.id===f.dataset.id;}); if (!sh) return;
@@ -934,7 +1207,7 @@
         if (diff < 0 && document.getElementById('ssCntP').checked) {
           var uMb = Math.abs(diff), uGb = mbToGb(uMb);
           sh.personalMb = (sh.personalMb||0) + uMb; sh.cyclePersonalMb = (sh.cyclePersonalMb||0) + uMb;
-          state.ledger.push({ id:uid(), net:'smart', kind:'sm_personal', simId:sh.id, simName:sh.name, buyer:'👤 Smart Personal Data ('+fGb(uGb)+')', gb:uGb, mb:uMb, amount:0, cost:smMbVal(sh,uMb), profit:0, date:now });
+          state.ledger.push({ id:uid(), net:'smart', kind:'sm_personal', simId:sh.id, simName:sh.name, buyer:'👤 Smart Personal Data ('+fGb(uGb)+')', gb:uGb, mb:uMb, amount:0, cost:smMbShare(sh,uMb), profit:0, date:now });
           save(); closeM(); render(); toast('👤 '+fGb(uGb)+' counted as Personal'); return;
         }
         save(); closeM(); render(); toast('Synced Smart Hub to '+fGb(mbToGb(nMb)));
@@ -943,36 +1216,34 @@
         var rh=state.smart.find(function(x){return x.id===f.dataset.id;}), oldP=smHubPnl(rh);
         if (oldP.def && oldP.need > 0) state.ledger.push({ id:uid(), net:'smart', kind:'sm_cycle_personal', simId:rh.id, simName:rh.name, buyer:'👤 Cycle Deficit Closed as Personal (-'+php(oldP.need,true)+')', gb:oldP.pGb, mb:oldP.pMb, amount:0, cost:oldP.need, profit:0, date:now });
         var rmb=Math.round(Number(document.getElementById('srMb').value)||73728), rc=r2(document.getElementById('srCost').value), rd=Number(document.getElementById('srD').value)||30;
-        if (document.getElementById('srFL').checked) rh.load = Math.max(0, r2(rh.load-rc));
-        rh.mb += rmb; rh.exp = ((rh.exp&&rh.exp>now)?rh.exp:now)+rd*86400000; rh.cycStart = now; rh.cycCost = r2(rc*(1-rh.disc/100)); rh.cyclePersonalMb = 0;
-        state.ledger.push({ id:uid(), net:'smart', kind:'sm_reg', simId:rh.id, simName:rh.name, mb:rmb, cost:rh.cycCost, amount:0, profit:0, date:now });
-        save(); closeM(); render(); toast('Activated All Data 599');
+        var cycCash = document.getElementById('srFL').checked ? spendSimLoad(rh, rc) : r2(rc * (1 - (rh.lastDisc||20)/100));
+        rh.mb += rmb; rh.exp = ((rh.exp&&rh.exp>now)?rh.exp:now)+rd*86400000; rh.cycStart = now; rh.cycCost = cycCash; rh.cyclePersonalMb = 0;
+        state.ledger.push({ id:uid(), net:'smart', kind:'sm_reg', simId:rh.id, simName:rh.name, mb:rmb, loadAmt:rc, cost:cycCash, amount:0, profit:0, date:now });
+        save(); closeM(); render(); toast('Activated All Data 599 (Cost '+php(cycCash,true)+')');
       }
       else if (id==='fSmPasa') {
-        var sp=state.smart.find(function(x){return x.id===f.dataset.id;}), sa=r2(document.getElementById('spAmt').value), spr=r2(document.getElementById('spPr').value), sf=document.getElementById('spFee').checked?1:0;
+        var sp=state.smart.find(function(x){return x.id===f.dataset.id;}), sa=r2(document.getElementById('spAmt').value), sf=r2(document.getElementById('spFee').value), spr=r2(document.getElementById('spPr').value);
         if (sp.load < sa+sf) { toast('Not enough load on '+sp.name); return; }
-        var sc = r2((sa+sf)*(1-sp.disc/100)); sp.load = r2(sp.load-sa-sf);
+        var sc = spendSimLoad(sp, r2(sa + sf));
         state.ledger.push({ id:uid(), net:'smart', kind:'sm_pasa', simId:sp.id, simName:sp.name, buyer:document.getElementById('spNote').value.trim(), loadAmt:sa, fee:sf, amount:spr, cost:sc, profit:r2(spr-sc), date:now });
-        save(); closeM(); render(); toast('Logged Pasaload '+php(spr));
-      }
-      else if (id==='fSmLoad') {
-        var sl2=state.smart.find(function(x){return x.id===f.dataset.id;}), sla=r2(document.getElementById('slA').value), sld=r2(document.getElementById('slD').value), slc=r2(document.getElementById('slC').value);
-        sl2.load = r2(sl2.load+sla); sl2.disc = sld;
-        state.ledger.push({ id:uid(), net:'smart', kind:'sm_load', simId:sl2.id, simName:sl2.name, loadAmt:sla, cost:slc, amount:0, profit:0, date:now });
-        save(); closeM(); render(); toast('Added '+php(sla)+' Smart load');
+        save(); closeM(); render(); toast('Logged Pasaload '+php(spr)+' (Profit +'+php(spr-sc,true)+')');
       }
       else if (id==='fSmPull') {
-        var sS=state.smart.find(function(x){return x.id===document.getElementById('plS').value;}), sT=state.smart.find(function(x){return x.id===document.getElementById('plT').value;}), pa=r2(document.getElementById('plA').value);
-        if (!sS || !sT || sS.id===sT.id || sS.load<pa+1) { toast('Check source load (needs amount + ₱1 fee)'); return; }
-        sS.load = r2(sS.load-pa-1); sT.load = r2(sT.load+pa);
-        state.ledger.push({ id:uid(), net:'smart', kind:'sm_pull', simId:sS.id, simName:sS.name+' ➡ '+sT.name, loadAmt:pa, fee:1, cost:r2(1-(sS.disc/100)), amount:0, profit:0, date:now });
-        save(); closeM(); render(); toast('Transferred '+php(pa)+' (-₱1 fee)');
+        var sS=state.smart.find(function(x){return x.id===document.getElementById('plS').value;}), sT=state.smart.find(function(x){return x.id===document.getElementById('plT').value;});
+        var pa=r2(document.getElementById('plA').value), pf=r2(document.getElementById('plF').value);
+        if (!sS || !sT || sS.id===sT.id || sS.load < pa+pf) { toast('Check source load (needs amount + fee)'); return; }
+        var movedCash = spendSimLoad(sS, pa), feeCash = spendSimLoad(sS, pf);
+        sT.load = r2(sT.load + pa); sT.loadCashCost = r2((sT.loadCashCost||0) + movedCash);
+        var pExp = document.getElementById('plExp').value; if (pExp) sT.loadExpiry = ms(pExp);
+        state.ledger.push({ id:uid(), net:'smart', kind:'sm_pull', simId:sS.id, simName:sS.name+' ➡ '+sT.name, loadAmt:pa, fee:pf, cost:feeCash, amount:0, profit:0, date:now });
+        save(); closeM(); render(); toast('Pulled '+php(pa)+' ('+php(movedCash,true)+' cost moved)');
       }
       else if (id==='fSmEdit') {
         var sid=f.dataset.id, sex=sid?state.smart.find(function(x){return x.id===sid;}):null;
-        var sd={ name:f.elements.name.value.trim(), number:f.elements.num.value.trim(), role:f.elements.role.value, load:Math.max(0,r2(f.elements.load.value)), disc:Math.min(90,Math.max(0,r2(f.elements.disc.value))), mb:Math.max(0,Math.round(Number(f.elements.mb.value)||0)) };
+        var sld=Math.max(0,r2(f.elements.load.value)), slc=sld<=0?0:Math.max(0,r2(f.elements.lcost.value));
+        var sd={ name:f.elements.name.value.trim(), number:f.elements.num.value.trim(), role:f.elements.role.value, load:sld, loadCashCost:slc, mb:Math.max(0,Math.round(Number(f.elements.mb.value)||0)), loadExpiry:f.elements.lexp.value?ms(f.elements.lexp.value):null, exp:f.elements.pexp.value?ms(f.elements.pexp.value):null };
         if (sd.role==='data') state.smart.forEach(function(x){x.role='load';});
-        if (sex) Object.assign(sex, sd); else state.smart.push(Object.assign({ id:uid(), personalMb:0, cyclePersonalMb:0, exp:null, cycStart:now, cycCost:0 }, sd));
+        if (sex) Object.assign(sex, sd); else state.smart.push(Object.assign({ id:uid(), personalMb:0, cyclePersonalMb:0, lastDisc:avgDisc(sld,slc)||20, cycStart:now, cycCost:0 }, sd));
         if (!state.smart.some(function(x){return x.role==='data';})) state.smart[0].role='data';
         save(); closeM(); render(); toast('Saved Smart SIM');
       }
@@ -983,7 +1254,37 @@
         save(); closeM(); render(); toast('Logged DITO '+fGb(dgb));
       }
       else if (id==='fDitoCfg') { state.cfg.ditoCost=Math.max(0,r2(document.getElementById('dcC').value)); state.cfg.ditoStock=Math.max(0,r2(document.getElementById('dcS').value)); save(); closeM(); render(); toast('Saved DITO settings'); }
-      else if (id==='fCfg') { state.cfg.glbDisc=Math.max(0,r2(document.getElementById('cfGd').value)); state.cfg.personalPhone=document.getElementById('cfPn').value.trim()||'My Personal SIM'; save(); closeM(); render(); toast('Preferences saved'); }
+      else if (id==='fCfg') { state.cfg.personalPhone=document.getElementById('cfPn').value.trim()||'My Personal SIM'; save(); closeM(); render(); toast('Preferences saved'); }
+      else if (id==='fReset') {
+        var rt = f.dataset.rt, curThm = state.cfg.theme || 'midnight', myPh = state.cfg.personalPhone || 'My Personal SIM';
+        if (rt==='sales') {
+          var flt = document.getElementById('rsNet').value, rstC = document.getElementById('rsCyc').checked;
+          state.ledger = flt==='all' ? [] : state.ledger.filter(function(x){return x.net!==flt;});
+          if (rstC) {
+            if (flt==='all'||flt==='globe') state.sims.forEach(function(s){ s.cycleStart=now; s.preAppAdj=0; });
+            if (flt==='all'||flt==='smart') state.smart.forEach(function(s){ s.cycStart=now; s.cyclePersonalMb=0; });
+          }
+          toast('Cleared '+(flt==='all'?'all':flt.toUpperCase())+' sales history');
+        } else if (rt==='globe') {
+          state.sims = []; state.bonusGbReclaimed = 0;
+          state.ledger = state.ledger.filter(function(x){return x.net!=='globe';});
+          toast('Globe reset to clean slate');
+        } else if (rt==='smart') {
+          state.smart = blankSmart();
+          state.ledger = state.ledger.filter(function(x){return x.net!=='smart';});
+          toast('Smart reset to 10 blank SIMs');
+        } else if (rt==='dito') {
+          state.cfg.ditoCost = 7; state.cfg.ditoStock = 0;
+          state.ledger = state.ledger.filter(function(x){return x.net!=='dito';});
+          toast('DITO reset to clean defaults');
+        } else if (rt==='clean') {
+          state = { backupAt:state.backupAt, bonusGbReclaimed:0, cfg:{ theme:curThm, personalPhone:myPh, ditoCost:7, ditoStock:0 }, smart:blankSmart(), sims:[], ledger:[] };
+          toast('Full clean slate ready!');
+        } else if (rt==='demo') {
+          state = seedState(curThm); toast('Sample demo data loaded');
+        }
+        save(); closeM(); render();
+      }
     });
 
     document.getElementById('impFile').addEventListener('change', function (e) {
@@ -995,7 +1296,7 @@
 
     try { var raw = safeGet(KEY); state = raw ? migrateState(JSON.parse(raw)) : seedState(); save(); } catch (e) { state = seedState(); }
     render();
-    setInterval(function(){ if (document.getElementById('modal').classList.contains('hid') && document.activeElement.tagName!=='INPUT') render(); }, 30000);
+    setInterval(function(){ if (document.getElementById('modal').classList.contains('hid') && !/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||'')) render(); }, 30000);
   })();
   </script>
 </body>
