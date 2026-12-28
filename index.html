@@ -159,6 +159,13 @@
     function fDt(t) { var m = ms(t); return m ? new Date(m).toLocaleString('en-PH',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit',hour12:true}) : '—'; }
     function fSdt(t) { var m = ms(t); return m ? new Date(m).toLocaleDateString('en-PH',{month:'short',day:'numeric'}) : 'Set'; }
     function toInp(t) { var d = new Date(ms(t)||Date.now()), p = function(x){return String(x).padStart(2,'0');}; return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'T'+p(d.getHours())+':'+p(d.getMinutes()); }
+    function toDateInp(t) { var d = new Date(ms(t)||Date.now()), p = function(x){return String(x).padStart(2,'0');}; return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate()); }
+    function parseLocalDay(str, endOfDay) {
+      if (!str) return null;
+      var pts = String(str).split('-'); if (pts.length !== 3) return null;
+      var dt = endOfDay ? new Date(+pts[0], +pts[1]-1, +pts[2], 23, 59, 59, 999) : new Date(+pts[0], +pts[1]-1, +pts[2], 0, 0, 0, 0);
+      return isNaN(dt.getTime()) ? null : dt.getTime();
+    }
     function tDiff(t) { var m = ms(t); if (!m) return '—'; var df = m-Date.now(), a = Math.abs(df), mn = Math.floor(a/60000), h = Math.floor(mn/60), d = Math.floor(h/24); var s = d>0 ? (d+'d '+(h%24)+'h') : h>0 ? (h+'h '+(mn%60)+'m') : (Math.max(1,mn)+'m'); return df<0 ? (s+' ago') : ('in '+s); }
     function gTier(k) { var id = String(k||'t10'); return TIERS[id] || TIERS[LEG[id]] || TIERS.t10; }
     function tDot(k) { var t = gTier(k); return t.w ? '<span class="tdot tdot-w"></span>' : '<span class="tdot" style="background:'+t.c+'"></span>'; }
@@ -278,7 +285,7 @@
           lastDisc:Math.min(90, Math.max(0, r2(s.lastDisc!=null ? s.lastDisc : sDisc))),
           promoExpiresAt:ms(s.promoExpiresAt!=null ? s.promoExpiresAt : (s.promoExpiry!=null ? s.promoExpiry : s.expiresAt)) || (act?hrs(168):null),
           loadExpiry:ms(s.loadExpiry!=null ? s.loadExpiry : s.loadExp),
-          cycleStart:ms(s.cycleStart)||0, cycleCost:cycC, histCost:Math.max(0, r2(s.histCost)),
+          cycleStart:ms(s.cycleStart)||0, cycleCost:cycC, histCost:Math.max(0, r2(s.histCost!=null ? s.histCost : s.archivedCost)),
           preAppAdj:r2(s.preAppAdj!=null ? s.preAppAdj : (s.cycleAdj||s.cycleAdjust||0)),
           customCost:(cc!==null && cc!=='' && cc!==undefined && !isNaN(Number(cc))) ? Math.max(0,r2(cc)) : null, buyers:buyers
         };
@@ -328,7 +335,8 @@
       var tb = document.getElementById('thmBtn'); if (tb) tb.textContent = dl ? '🌙' : '☀️';
     }
 
-    var ui = { tab:'action', slQ:'', sSort:'open', gFlt:'all', simQ:'', smSeg:'smart', salesNet:'all', salesPer:'all', tier:'t10', edTier:'t10', buyMode:'buyer', syncMode:'match', gBatch:[], smMode:'gb10', smBatch:[], dtRate:'10', ldChip:'20' };
+    var defTo = toDateInp(Date.now()), defFrom = toDateInp(Date.now() - 29*86400000);
+    var ui = { tab:'action', slQ:'', sSort:'open', gFlt:'all', simQ:'', smSeg:'smart', salesNet:'all', salesPer:'all', salesFrom:defFrom, salesTo:defTo, tier:'t10', edTier:'t10', buyMode:'buyer', syncMode:'match', gBatch:[], smMode:'gb10', smBatch:[], dtRate:'10', ldChip:'20' };
 
     function simOpen(s) { return s.active ? Math.max(0, GLOBE_MAX_SLOTS - s.buyers.length) : 0; }
     function simReserved(s) { return r2(s.buyers.reduce(function(a,b){return a+Math.max(0,(Number(b.gb)||0)-(Number(b.usedGb)||0));},0)); }
@@ -438,30 +446,39 @@
       var pm = txt.match(/(?:\+?63|0)(9\d{9})\b/); if (pm) o.num = '0'+pm[1];
       var gm = txt.match(/(\d+(?:\.\d+)?)\s*gb\b/i); if (gm) o.gb = parseFloat(gm[1]);
       var yr = new Date(base).getFullYear(), mo = null, dy = null, hr = 23, mn = 0, hasYr = false;
-      var m1 = txt.match(/\b(\d{1,2})\s+([A-Za-z]{3,9})(?:,?\s*(\d{4}))?(?:\s*(?:at|[-–,(])?\s*(\d{1,2})(?::(\d{2}))?\s*(AM|PM)?)?/i);
-      var m2 = !m1 && txt.match(/\b([A-Za-z]{3,9})\s+(\d{1,2})(?:,?\s*(\d{4}))?(?:\s*(?:at|[-–,(])?\s*(\d{1,2})(?::(\d{2}))?\s*(AM|PM)?)?/i);
-      if (m1 && MON[m1[2].toLowerCase()]!=null) { dy=+m1[1]; mo=MON[m1[2].toLowerCase()]; if(m1[3]){yr=+m1[3];hasYr=true;} if(m1[4]){hr=+m1[4];mn=+(m1[5]||0);if(/pm/i.test(m1[6])&&hr<12)hr+=12;if(/am/i.test(m1[6])&&hr===12)hr=0;} }
-      else if (m2 && MON[m2[1].toLowerCase()]!=null) { mo=MON[m2[1].toLowerCase()]; dy=+m2[2]; if(m2[3]){yr=+m2[3];hasYr=true;} if(m2[4]){hr=+m2[4];mn=+(m2[5]||0);if(/pm/i.test(m2[6])&&hr<12)hr+=12;if(/am/i.test(m2[6])&&hr===12)hr=0;} }
+      var m1 = txt.match(/\b(\d{1,2})[ \t]+([A-Za-z]{3,9})(?:,?[ \t]*(\d{4}))?(?:[ \t]*(?:at|[-–,(])[ \t]*(\d{1,2})(?::(\d{2}))?[ \t]*(AM|PM)?|[ \t]+(\d{1,2}):(\d{2})[ \t]*(AM|PM)?|[ \t]+(\d{1,2})[ \t]*(AM|PM))?\b/i);
+      var m2 = !m1 && txt.match(/\b([A-Za-z]{3,9})[ \t]+(\d{1,2})(?:,?[ \t]*(\d{4}))?(?:[ \t]*(?:at|[-–,(])[ \t]*(\d{1,2})(?::(\d{2}))?[ \t]*(AM|PM)?|[ \t]+(\d{1,2}):(\d{2})[ \t]*(AM|PM)?|[ \t]+(\d{1,2})[ \t]*(AM|PM))?\b/i);
+      if (m1 && MON[m1[2].toLowerCase()]!=null) {
+        dy=+m1[1]; mo=MON[m1[2].toLowerCase()]; if(m1[3]){yr=+m1[3];hasYr=true;}
+        var hRaw=m1[4]||m1[7]||m1[10], mRaw=m1[5]||m1[8]||'0', apRaw=m1[6]||m1[9]||m1[11]||'';
+        if(hRaw){hr=+hRaw;mn=+mRaw;if(/pm/i.test(apRaw)&&hr<12)hr+=12;if(/am/i.test(apRaw)&&hr===12)hr=0;}
+      } else if (m2 && MON[m2[1].toLowerCase()]!=null) {
+        mo=MON[m2[1].toLowerCase()]; dy=+m2[2]; if(m2[3]){yr=+m2[3];hasYr=true;}
+        var hRaw2=m2[4]||m2[7]||m2[10], mRaw2=m2[5]||m2[8]||'0', apRaw2=m2[6]||m2[9]||m2[11]||'';
+        if(hRaw2){hr=+hRaw2;mn=+mRaw2;if(/pm/i.test(apRaw2)&&hr<12)hr+=12;if(/am/i.test(apRaw2)&&hr===12)hr=0;}
+      }
       if (mo!=null && dy!=null) {
         var dt = new Date(yr,mo,dy,hr,mn);
         if (!isNaN(dt.getTime())) {
-          if (!hasYr && dt.getTime() < base - 30*86400000) dt = new Date(yr+1,mo,dy,hr,mn);
+          if (!hasYr && dt.getTime() < base - 60*86400000) dt = new Date(yr+1,mo,dy,hr,mn);
           o.exp = dt.getTime();
         }
       }
       var diffHrs = o.exp != null ? ((o.exp - base) / 3600000) : null;
       var dDays = o.exp != null ? Math.max(1, Math.round((o.exp - base) / 86400000)) : null;
+      var extM = txt.match(/(?:\+\s*(\d{1,2})\s*(?:days?|d)\b|\bext(?:end(?:ed)?)?\s*(\d{1,2})\s*(?:days?|d)?\b)/i);
+      var explicitExt = extM ? Number(extM[1]||extM[2]||0) : null;
       var dm = txt.match(/\b(\d{1,2})\s*(?:days?|d)\b/i); if (dm && dDays==null) dDays = +dm[1];
       var dbl = /\*\*/.test(txt), sgl = !dbl && /\*/.test(txt);
       var is5g1d = (o.gb===5 && ((diffHrs!=null && diffHrs>-12 && diffHrs<=36) || (!o.exp && dDays===1))) || /\b35\b/.test(txt) || /\b5\s*gb?\s*1\s*d/i.test(txt) || txt.indexOf('🔵')>=0;
       var is10g3d = (o.gb===10 && ((diffHrs!=null && diffHrs>-12 && diffHrs<=84) || (!o.exp && dDays!=null && dDays<=3))) || /\b10\s*gb?\s*3\s*d/i.test(txt) || txt.indexOf('⚪')>=0 || txt.indexOf('🟠')>=0;
       if (txt.indexOf('🟠')>=0 || (is10g3d && (/\b50\b/.test(txt) || sgl || dbl))) { o.tier='t50'; o.gb=10; o.ext=0; }
       else if (is10g3d || (o.gb===10 && /\b60\b/.test(txt))) { o.tier='t60'; o.gb=10; o.ext=0; }
-      else if (is5g1d) { o.tier='t35'; o.gb=5; o.ext=dDays&&dDays>1?dDays-1:0; }
+      else if (is5g1d) { o.tier='t35'; o.gb=5; o.ext=explicitExt!=null?explicitExt:0; }
       else if (dbl || txt.indexOf('🟣')>=0) o.tier='t8';
       else if (sgl || txt.indexOf('🟡')>=0) o.tier='t9';
       else if (o.gb!=null || /sent/i.test(txt)) o.tier='t10';
-      if (o.tier && gTier(o.tier).per && o.gb!=null) o.ext = (!o.exp && dDays!=null) ? Math.max(0, dDays - Math.max(1, Math.ceil(o.gb))) : 0;
+      if (o.tier && gTier(o.tier).per && o.gb!=null) o.ext = explicitExt!=null ? explicitExt : 0;
       return o;
     }
 
@@ -621,9 +638,7 @@
           return '<div class="card"><div class="rb"><div class="row wrap"><strong>'+esc(s.name)+'</strong><span class="bdg '+(s.type==='heavy'?'b-pur':'b-sky')+'">'+cfg.lbl+'</span><button class="bdg '+(!s.active?'b-mut':pExp?'b-red':'b-grn')+'" data-act="m-exp" data-net="globe" data-id="'+esc(s.id)+'" data-f="promo">📶 '+(s.active?(pExp?'Expired ':'')+esc(tDiff(s.promoExpiresAt)):'Standby')+'</button><button class="bdg '+expCls(s.loadExpiry,s.loadBalance>0)+'" data-act="m-exp" data-net="globe" data-id="'+esc(s.id)+'" data-f="load">'+esc(leTxt)+'</button></div><button class="cp" data-act="copy" data-v="'+esc(s.number)+'">'+esc(s.number)+' 📋</button></div>' +
             '<div class="g3" style="margin-top:8px;"><div class="stat"><div class="xxs mut">Free Pool</div><strong class="grn">'+fGb(s.gbBalance)+'</strong><div class="xxs mut">GlobeOne: '+fGb(s.gbBalance+rsv)+'</div></div><div class="stat"><div class="xxs mut">🎁 Bonus / 👤 Me</div><strong class="pur">+'+fGb(s.bonusGb)+'</strong><div class="xxs mut">👤 '+fGb(s.personalGb)+' · '+s.buyers.length+'/3</div></div><div class="stat"><div class="xxs mut">Load · Cost Pool</div><strong class="'+(s.loadBalance<cfg.cost?'amb':'sky')+'">'+php(s.loadBalance,true)+'</strong><div class="xxs mut">Cost '+php(s.loadCashCost,true)+(s.loadBalance>0?' ('+avgDisc(s.loadBalance,s.loadCashCost)+'%)':'')+'</div></div></div>' +
             '<button class="pbox" style="margin:8px 0;" data-act="m-gpnl" data-s="'+esc(s.id)+'"><div class="rb" style="width:100%;"><span class="xs">Rolling Cycle: <strong>'+php(p.rev)+' / '+php(p.cost,true)+'</strong></span><span class="bdg '+(p.def?'b-amb':'b-grn')+'">'+(p.def?'🟠 Deficit -'+php(p.need,true)+' · Need '+php(p.need,true):'🟢 Profit +'+php(p.net,true))+'</span></div><div class="trk"><div class="fil" style="width:'+(p.rev>0?Math.max(6,p.pct):0)+'%;background:'+(p.def?'var(--amb)':'var(--grn)')+'"></div></div></button>' +
-            '<div class="g5" style="margin-bottom:8px;"><button class="btn bsm bt-skys" data-act="m-syncgb" data-s="'+esc(s.id)+'">🔄 Sync GB</button><button class="btn bsm bt-gho" data-act="m-load" data-net="globe" data-id="'+esc(s.id)+'">+ Load</button><button class="btn bsm bt-gho amb" data-act="m-grenew" data-s="'+esc(s.id)+'">Renew</button><button class="btn bsm bt-gho sky" data-act="m-gpnl" data-s="'+esc(s.id)+'">₱ P&amp;L</button><button class="btn bsm bt-gho" data-act="m-gsim" data-s="'+esc(s.id)+'">Edit</button></div>' +
-            (s.buyers.length ? '<div class="col" style="gap:5px;">'+s.buyers.map(function(b){return bRow(s,b,now);}).join('')+'</div>' : '') +
-            openSlotBtns(s) + '</div>';
+            '<div class="g5"><button class="btn bsm bt-skys" data-act="m-syncgb" data-s="'+esc(s.id)+'">🔄 Sync GB</button><button class="btn bsm bt-gho" data-act="m-load" data-net="globe" data-id="'+esc(s.id)+'">+ Load</button><button class="btn bsm bt-gho amb" data-act="m-grenew" data-s="'+esc(s.id)+'">Renew</button><button class="btn bsm bt-gho sky" data-act="m-gpnl" data-s="'+esc(s.id)+'">₱ P&amp;L</button><button class="btn bsm bt-gho" data-act="m-gsim" data-s="'+esc(s.id)+'">Edit</button></div></div>';
         }).join(''));
     }
 
@@ -666,38 +681,80 @@
     }
 
     function vSales() {
-      var cut = 0;
-      if (ui.salesPer==='today') { var d = new Date(); d.setHours(0,0,0,0); cut = d.getTime(); }
-      else if (ui.salesPer==='7d') cut = Date.now() - 7*86400000;
-      var list = state.ledger.filter(function(x){return (ui.salesNet==='all'||x.net===ui.salesNet) && x.date>=cut;});
-      var rev = 0, extP = 0, sdPrf = 0;
-      list.forEach(function(x){ if (['sale','topup','sm_data','smart_data','sm_pasa','smart_pasa','dito_sale'].indexOf(x.kind)>=0) { rev=r2(rev+x.amount); extP+=(x.extFee||0); if (x.net!=='globe') sdPrf=r2(sdPrf+x.profit); } });
-      var gNet = state.sims.reduce(function(a,s){return r2(a+gPnl(s).net);},0), h = hubSim(), hp = smHubPnl(h);
+      var cutStart = 0, cutEnd = Infinity;
+      if (ui.salesPer==='today') {
+        var d = new Date(); d.setHours(0,0,0,0); cutStart = d.getTime();
+      } else if (ui.salesPer==='7d') {
+        cutStart = Date.now() - 7*86400000;
+      } else if (ui.salesPer==='custom') {
+        var fs = parseLocalDay(ui.salesFrom, false), ts = parseLocalDay(ui.salesTo, true);
+        if (fs!=null && ts!=null && fs > ts) {
+          cutStart = parseLocalDay(ui.salesTo, false);
+          cutEnd = parseLocalDay(ui.salesFrom, true);
+        } else {
+          if (fs!=null) cutStart = fs;
+          if (ts!=null) cutEnd = ts;
+        }
+      }
+      var list = state.ledger.filter(function(x){return (ui.salesNet==='all'||x.net===ui.salesNet) && x.date>=cutStart && x.date<=cutEnd;});
+      var rev = 0, extP = 0, sdPrf = 0, gPerRev = 0, gPerCost = 0, perBonus = 0, gPerPers = 0, sPerPersMb = 0;
+      list.forEach(function(x){
+        if (['sale','topup','sm_data','smart_data','sm_pasa','smart_pasa','dito_sale'].indexOf(x.kind)>=0) {
+          rev = r2(rev+x.amount); extP += (x.extFee||0);
+          if (x.net!=='globe') sdPrf = r2(sdPrf+x.profit);
+          else gPerRev = r2(gPerRev+x.amount);
+        }
+        if (x.net==='globe' && x.kind==='renew') gPerCost = r2(gPerCost + (x.cost||0));
+        if (x.kind==='bonus') perBonus = r2(perBonus + (x.gb||0));
+        if (x.net==='globe' && x.kind==='personal') gPerPers = r2(gPerPers + (x.gb||0));
+        if (x.net==='smart' && (x.kind==='sm_personal'||x.kind==='sm_cycle_personal')) sPerPersMb += (x.mb||0);
+      });
+      if (ui.salesPer !== 'all') {
+        state.sims.forEach(function(s){
+          var cs = s.cycleStart || 0;
+          if (cs >= cutStart && cs <= cutEnd) {
+            var hasRenInWin = state.ledger.some(function(x){ return x.net==='globe' && x.kind==='renew' && (x.simId?x.simId===s.id:x.simName===s.name) && x.date>=cutStart && x.date<=cutEnd; });
+            if (!hasRenInWin && s.cycleCost > 0) gPerCost = r2(gPerCost + s.cycleCost);
+          }
+        });
+      }
+      var gAllNet = state.sims.reduce(function(a,s){return r2(a+gPnl(s).net);},0), h = hubSim(), hp = smHubPnl(h);
+      var gNetVal = ui.salesPer==='all' ? gAllNet : r2(gPerRev - gPerCost);
       var smCycleNet = hp ? hp.net : 0;
-      var netTot = ui.salesNet==='globe' ? gNet : (ui.salesNet==='smart'||ui.salesNet==='dito') ? r2(sdPrf) : r2(gNet+sdPrf);
-      var gPers = state.sims.reduce(function(a,s){return r2(a+(s.personalGb||0));},0), sPers = h ? mbToGb(h.personalMb) : 0;
+      var netTot = ui.salesNet==='globe' ? gNetVal : (ui.salesNet==='smart'||ui.salesNet==='dito') ? r2(sdPrf) : r2(gNetVal+sdPrf);
+      var gPers = ui.salesPer==='all' ? state.sims.reduce(function(a,s){return r2(a+(s.personalGb||0));},0) : gPerPers;
+      var sPers = ui.salesPer==='all' ? (h ? mbToGb(h.personalMb) : 0) : mbToGb(sPerPersMb);
+      var bonusDisp = ui.salesPer==='all' ? state.bonusGbReclaimed : perBonus;
+      var customBar = ui.salesPer==='custom' ? (
+        '<div class="card col" style="padding:9px 11px;">' +
+          '<div class="g2"><div><label class="lbl">From Date</label><input id="sFrom" type="date" class="inp" style="height:34px;font-size:12px;" value="'+esc(ui.salesFrom)+'" /></div>' +
+          '<div><label class="lbl">To Date</label><input id="sTo" type="date" class="inp" style="height:34px;font-size:12px;" value="'+esc(ui.salesTo)+'" /></div></div>' +
+          '<div class="g3"><button type="button" class="cbtn" data-act="sdrng" data-v="month">This Month</button><button type="button" class="cbtn" data-act="sdrng" data-v="30d">Last 30d</button><button type="button" class="cbtn" data-act="sdrng" data-v="today">Today</button></div>' +
+        '</div>'
+      ) : '';
       var pot = calcPotential(ui.salesNet);
       var potParts = [];
       if (pot.gGb > 0) potParts.push('🌐 '+fGb(pot.gGb)+' @ ₱8');
       if (pot.sGb > 0) potParts.push('🟩 '+fGb(pot.sGb)+' @ ₱9 - ₱1/G fee');
       if (pot.dGb > 0) potParts.push('🟥 '+fGb(pot.dGb)+' @ ₱9');
       var potCard = '<div class="card c-sky"><div class="rb"><strong class="xs">📈 Potential Sales &amp; Margin (Conservative)</strong><span class="bdg '+(pot.net>=0?'b-grn':'b-amb')+'">'+(pot.rev>0?('~'+pot.margin+'% Margin'):'0% Margin')+'</span></div>' +
-        '<div class="g3" style="margin-top:7px;"><div class="stat"><div class="xxs mut">Proj. Data Sales</div><strong class="sky">'+php(pot.rev,true)+'</strong></div><div class="stat"><div class="xxs mut">Unrec. Cost+Fees</div><strong class="amb">'+php(pot.cost,true)+'</strong></div><div class="stat"><div class="xxs mut">Est. Net Profit</div><strong class="'+(pot.net>=0?'grn':'amb')+'">'+(pot.net>=0?'+':'')+php(pot.net,true)+'</strong></div></div>' +
+        '<div class="g3" style="margin-top:7px;"><div class="stat"><div class="xxs mut">Est. Rem. Revenue</div><strong class="sky">'+php(pot.rev,true)+'</strong></div><div class="stat"><div class="xxs mut">Unrec. Cost+Fees</div><strong class="amb">'+php(pot.cost,true)+'</strong></div><div class="stat"><div class="xxs mut">Est. Net Upside</div><strong class="'+(pot.net>=0?'grn':'amb')+'">'+(pot.net>=0?'+':'')+php(pot.net,true)+'</strong></div></div>' +
         '<div class="xxs mut" style="margin-top:6px;">'+(potParts.length ? potParts.join(' · ') : 'No remaining unsold GB/MB stock in this filter')+(pot.ldFace>0 ? ('<div style="margin-top:2px;">💳 Load Pool Spread: <strong>'+php(pot.ldFace,true)+' face</strong> vs <strong>'+php(pot.ldCost,true)+' cash</strong> (<span class="grn">+'+php(pot.ldSpread,true)+' built-in discount</span>)</div>') : '')+'</div></div>';
       var simPnlCards = (ui.salesNet==='all'||ui.salesNet==='globe') && state.sims.length ? '<div class="st">Globe SIM Rolling Break-Even &amp; Profit</div>' + state.sims.map(function(s){
         var p = gPnl(s);
         return '<button class="pbox" data-act="m-gpnl" data-s="'+esc(s.id)+'"><div class="rb" style="width:100%;"><strong>🌐 '+esc(s.name)+'</strong><span class="bdg '+(p.def?'b-amb':'b-grn')+'">'+(p.def?'🟠 Need '+php(p.need,true):'🟢 +'+php(p.net,true))+'</span></div><div class="xxs mut">Rolling Cycle '+php(p.rev)+' / '+php(p.cost,true)+' · All-Time '+(p.aNet>=0?'+':'')+php(p.aNet,true)+' · 🎁 +'+fGb(s.bonusGb)+'</div></button>';
       }).join('') : '';
       return '<div class="pbar">'+[['all','All'],['globe','🌐 Globe'],['smart','🟩 Smart'],['dito','🟥 DITO']].map(function(n){return '<button class="pill '+(ui.salesNet===n[0]?'on':'')+'" data-act="snet" data-v="'+n[0]+'">'+n[1]+'</button>';}).join('')+'</div>' +
-        '<div class="pbar">'+[['all','All Time'],['today','Today'],['7d','Last 7 Days']].map(function(p){return '<button class="pill '+(ui.salesPer===p[0]?'on':'')+'" data-act="sper" data-v="'+p[0]+'">'+p[1]+'</button>';}).join('')+'</div>' +
-        '<div class="g2"><div class="stat"><div class="slbl">Cash Revenue</div><div class="sval grn">'+php(rev)+'</div></div><div class="stat"><div class="slbl">Net Cash Profit</div><div class="sval '+(netTot>=0?'sky':'amb')+'">'+(netTot>=0?'+':'')+php(netTot,true)+'</div></div><div class="stat"><div class="slbl">Ext (+₱3/d) &amp; Bonus</div><div class="sval grn">+'+php(extP)+' · 🎁 '+fGb(state.bonusGbReclaimed)+'</div></div><div class="stat"><div class="slbl">👤 Personal Data Used</div><div class="sval pur">'+fGb(gPers+sPers)+'</div><div class="xxs mut">Globe '+fGb(gPers)+' · Smart '+fGb(sPers)+'</div></div></div>' +
+        '<div class="pbar">'+[['all','All Time'],['today','Today'],['7d','Last 7 Days'],['custom','📅 Custom']].map(function(p){return '<button class="pill '+(ui.salesPer===p[0]?'on':'')+'" data-act="sper" data-v="'+p[0]+'">'+p[1]+'</button>';}).join('')+'</div>' +
+        customBar +
+        '<div class="g2"><div class="stat"><div class="slbl">Cash Revenue</div><div class="sval grn">'+php(rev,true)+'</div></div><div class="stat"><div class="slbl">Net Cash Profit</div><div class="sval '+(netTot>=0?'sky':'amb')+'">'+(netTot>=0?'+':'')+php(netTot,true)+'</div></div><div class="stat"><div class="slbl">Ext (+₱3/d) &amp; Bonus</div><div class="sval grn">+'+php(extP)+' · 🎁 '+fGb(bonusDisp)+'</div></div><div class="stat"><div class="slbl">👤 Personal Data Used</div><div class="sval pur">'+fGb(gPers+sPers)+'</div><div class="xxs mut">Globe '+fGb(gPers)+' · Smart '+fGb(sPers)+'</div></div></div>' +
         potCard +
         (h && ui.salesNet!=='globe' && ui.salesNet!=='dito' ? '<div class="card rb"><div class="xs"><strong>⚡ Smart Hub 599 Cycle</strong><div class="xxs mut">Sales '+php(hp.rev)+' / Cost '+php(hp.cost,true)+(hp.def?' · Deficit counted as 👤 Personal':'')+'</div></div><span class="bdg '+(smCycleNet>=0?'b-grn':'b-pur')+'">'+(smCycleNet>=0?'+'+php(smCycleNet,true):'👤 '+php(smCycleNet,true)+' Personal')+'</span></div>' : '') +
         simPnlCards +
         '<div class="st">Transactions ('+list.length+')</div>' + (!list.length ? '<div class="emp">No transactions in this filter.</div>' : list.slice().sort(function(a,b){return b.date-a.date;}).slice(0,60).map(function(x){
           var ic = x.net==='smart'?'🟩':x.net==='dito'?'🟥':'🌐', isPers = x.kind==='personal'||x.kind==='sm_personal'||x.kind==='sm_cycle_personal';
-          var am = x.kind==='bonus' ? '🎁 +'+fGb(x.gb) : isPers ? ('👤 '+(x.mb?fGb(mbToGb(x.mb)):fGb(x.gb))+' (₱0)') : (x.amount>0?'+'+php(x.amount):'-'+php(x.cost,true));
-          return '<div class="card rb" style="padding:9px 11px;"><div class="xs"><strong>'+ic+' '+esc(x.simName)+'</strong>'+(x.buyer?' · '+esc(x.buyer):'')+'<div class="xxs mut">'+esc(x.kind)+' · '+(x.mb?fGb(mbToGb(x.mb))+' ('+fMb(x.mb)+')':x.gb?fGb(x.gb):php(x.loadAmt))+' · '+esc(fDt(x.date))+'</div></div><div class="row"><strong class="'+(x.kind==='bonus'||isPers?'pur':x.amount>0?'grn':'amb')+'">'+am+'</strong><button class="btn bsm bt-gho" data-act="del-led" data-id="'+esc(x.id)+'">✕</button></div></div>';
+          var am = x.kind==='bonus' ? '🎁 +'+fGb(x.gb) : isPers ? ('👤 '+(x.mb?fGb(mbToGb(x.mb)):fGb(x.gb))+' (₱0)') : (x.amount>0?'+'+php(x.amount,true):'-'+php(x.cost,true));
+          return '<div class="card rb" style="padding:9px 11px;"><div class="xs"><strong>'+ic+' '+esc(x.simName)+'</strong>'+(x.buyer?' · '+esc(x.buyer):'')+'<div class="xxs mut">'+esc(x.kind)+' · '+(x.mb?fGb(mbToGb(x.mb))+' ('+fMb(x.mb)+')':x.gb?fGb(x.gb):php(x.loadAmt,true))+' · '+esc(fDt(x.date))+'</div></div><div class="row"><strong class="'+(x.kind==='bonus'||isPers?'pur':x.amount>0?'grn':'amb')+'">'+am+'</strong><button class="btn bsm bt-gho" data-act="del-led" data-id="'+esc(x.id)+'">✕</button></div></div>';
         }).join(''));
     }
 
@@ -731,7 +788,7 @@
         if (!r.num) missingPh = true;
         var t = gTier(r.tier);
         return '<div class="slf rb" style="padding:6px 8px;"><div class="xs"><div class="row wrap">'+tDot(t.id)+'<strong>'+esc(r.num||'⚠️ Missing #')+'</strong><span class="bdg b-sky">'+fGb(r.gb)+'</span><span class="bdg '+(r.noExt?'b-amb':'b-mut')+'">'+t.sh+t.sb+'</span></div><div class="xxs mut">Exp: '+esc(fDt(r.exp))+' ('+esc(tDiff(r.exp))+')</div></div>' +
-          '<div class="row"><span class="xxs mut">₱</span><input type="number" step="0.5" min="0" class="inpsm gb-pr" data-idx="'+idx+'" value="'+r.price+'" style="width:58px;" /><button type="button" class="btn bsm bt-gho" data-act="gb-rm" data-idx="'+idx+'">✕</button></div></div>';
+          '<div class="row"><span class="xxs mut">₱</span><input type="number" step="any" min="0" class="inpsm gb-pr" data-idx="'+idx+'" value="'+r.price+'" style="width:58px;" /><button type="button" class="btn bsm bt-gho" data-act="gb-rm" data-idx="'+idx+'">✕</button></div></div>';
       }).join('');
       var over = ui.gBatch.length > openCnt, diff = ui.gBatch.length - openCnt;
       var poolWarn = totGb > s.gbBalance ? (' · <span class="amb">Pool has '+fGb(s.gbBalance)+'</span>') : '';
@@ -934,7 +991,7 @@
         totMb += r.mb; totFee += r.fee; totRev = r2(totRev + r.price);
         totCost = r2(totCost + smMbShare(h, r.mb) + smFeeCost(h, r.fee));
         return '<div class="slf rb" style="padding:6px 8px;"><div class="xs"><strong>'+esc(r.phone)+'</strong> <span class="bdg '+(r.rate===9?'b-amb':'b-sky')+'">'+esc(r.tag)+'</span><div class="xxs mut">'+fMb(r.mb)+' · -₱'+r.fee+' fee</div></div>' +
-          '<div class="row"><span class="xxs mut">₱</span><input type="number" step="0.5" min="0" class="inpsm sb-pr" data-idx="'+idx+'" value="'+r.price+'" style="width:58px;" /><button type="button" class="btn bsm bt-gho" data-act="sb-rm" data-idx="'+idx+'">✕</button></div></div>';
+          '<div class="row"><span class="xxs mut">₱</span><input type="number" step="any" min="0" class="inpsm sb-pr" data-idx="'+idx+'" value="'+r.price+'" style="width:58px;" /><button type="button" class="btn bsm bt-gho" data-act="sb-rm" data-idx="'+idx+'">✕</button></div></div>';
       }).join('');
       var bad = h.mb < totMb || h.load < totFee, prf = r2(totRev - totCost);
       bw.innerHTML = '<div class="rb"><span class="lbl" style="margin:0;">Batch Preview ('+ui.smBatch.length+' sends)</span><button type="button" class="btn bsm bt-gho" data-act="sb-clr">Clear Paste</button></div>' +
@@ -949,7 +1006,7 @@
       document.querySelectorAll('[data-act="smmode"]').forEach(function(x){ x.classList.toggle('on', x.dataset.v===ui.smMode); });
       var qLbl = document.getElementById('sdQLbl'), qInp = document.getElementById('sdQty');
       qLbl.textContent = m.k==='gb' ? 'GB Quantity (1,000 MB/GB)' : m.k==='ext' ? 'Extend Days (100 MB + ₱1 fee/day)' : 'Custom Data (MB — 50/100/200/300/500 auto-priced)';
-      qInp.step = m.k==='cust' ? '50' : '1';
+      qInp.step = 'any';
       var q = Math.max(1, Number(qInp.value)||1);
       var mb = m.k==='gb' ? Math.round(q*1000) : m.k==='ext' ? Math.round(q)*100 : Math.round(q);
       if (autoP) {
@@ -986,6 +1043,14 @@
       else if (a==='smseg') { ui.smSeg=b.dataset.v; render(); }
       else if (a==='snet') { ui.salesNet=b.dataset.v; render(); }
       else if (a==='sper') { ui.salesPer=b.dataset.v; render(); }
+      else if (a==='sdrng') {
+        var nowD = new Date();
+        ui.salesTo = toDateInp(nowD.getTime());
+        if (b.dataset.v==='today') ui.salesFrom = ui.salesTo;
+        else if (b.dataset.v==='30d') ui.salesFrom = toDateInp(nowD.getTime() - 29*86400000);
+        else ui.salesFrom = toDateInp(new Date(nowD.getFullYear(), nowD.getMonth(), 1).getTime());
+        render();
+      }
       else if (a==='copy') copyTxt(b.dataset.v);
 
       // Quick Anytime Expiry Editor (Smart Hub Promo/Load, Smart 9 Load SIMs, Globe Promo/Load)
@@ -1016,12 +1081,12 @@
         var defAmt = lNet==='smart' ? 500 : 300;
         openM('+ Add Load — '+lSim.name, 'Current Pool: '+php(cBal,true)+' load · '+php(cCost,true)+' cash cost',
           '<form id="fLoad" data-net="'+lNet+'" data-id="'+esc(lSim.id)+'" data-bal="'+cBal+'" data-cost="'+cCost+'" class="col">' +
-          '<div><label class="lbl">Load Face Value Added (₱)</label><input id="ldAmt" type="number" min="1" step="0.5" required class="inp" value="'+defAmt+'" /></div>' +
+          '<div><label class="lbl">Load Face Value Added (₱)</label><input id="ldAmt" type="number" min="1" step="any" required class="inp" value="'+defAmt+'" /></div>' +
           '<div><label class="lbl">Supplier Discount Preset</label><div class="g3">' +
           '<button type="button" class="cbtn '+(ui.ldChip==='0'?'on':'')+'" data-act="ldchip" data-v="0">0% (Full)</button>' +
           '<button type="button" class="cbtn '+(ui.ldChip==='20'?'on':'')+'" data-act="ldchip" data-v="20">20% Off</button>' +
           '<button type="button" class="cbtn '+(ui.ldChip==='custom'?'on':'')+'" data-act="ldchip" data-v="custom">Custom %</button></div></div>' +
-          '<div class="g2"><div><label class="lbl">Discount (%)</label><input id="ldDisc" type="number" min="0" max="95" step="0.25" class="inp sky" value="'+defD+'" /></div><div><label class="lbl">Cash Paid (₱)</label><input id="ldCash" type="number" min="0" step="0.25" required class="inp grn" style="font-weight:800" value="'+r2(defAmt*(1-defD/100))+'" /></div></div>' +
+          '<div class="g2"><div><label class="lbl">Discount (%)</label><input id="ldDisc" type="number" min="0" max="95" step="any" class="inp sky" value="'+defD+'" /></div><div><label class="lbl">Cash Paid (₱)</label><input id="ldCash" type="number" min="0" step="any" required class="inp grn" style="font-weight:800" value="'+r2(defAmt*(1-defD/100))+'" /></div></div>' +
           '<div id="ldPrev" class="ban"></div>' +
           '<div><label class="lbl">Overwrite Load Expiry (Optional · Leave blank to keep current)</label><input id="ldExp" type="datetime-local" class="inp" value="" />' +
           '<div class="g3" style="margin-top:5px;">'+[[0,'Keep Current'],[3,'+3d'],[15,'+15d'],[30,'+30d'],[60,'+60d'],[365,'+1yr']].map(function(p){
@@ -1045,14 +1110,14 @@
         var slotsHtml = sy.buyers.length ? ('<div class="col" style="gap:5px;"><label class="lbl" style="margin:0;">Active Slots — Used So Far in GlobeOne (GB)</label>' + sy.buyers.map(function(sl){
           var u = r2(sl.usedGb||0), rem = r2(Math.max(0, sl.gb - u));
           return '<div class="slf rb" style="padding:7px 9px;"><div class="xs"><strong>'+(sl.personal?'👤 ':dots(sl.circles)+' ')+esc(sl.number)+'</strong><div class="xxs mut">Limit '+fGb(sl.gb)+' · <span id="syRem_'+esc(sl.id)+'" class="sky">'+fGb(rem)+' left</span></div></div>' +
-            '<div class="row"><input type="number" step="0.01" min="0" max="'+sl.gb+'" class="inpsm sy-used" data-b="'+esc(sl.id)+'" data-lim="'+sl.gb+'" value="'+u+'" /><button type="button" class="cbtn" data-act="symax" data-b="'+esc(sl.id)+'" data-lim="'+sl.gb+'">Max</button></div></div>';
+            '<div class="row"><input type="number" step="any" min="0" max="'+sl.gb+'" class="inpsm sy-used" data-b="'+esc(sl.id)+'" data-lim="'+sl.gb+'" value="'+u+'" /><button type="button" class="cbtn" data-act="symax" data-b="'+esc(sl.id)+'" data-lim="'+sl.gb+'">Max</button></div></div>';
         }).join('') + '</div>') : '';
         openM('🔄 Sync GB — '+sy.name, sy.number+' · 🎁 +'+fGb(sy.bonusGb)+' · 👤 '+fGb(sy.personalGb),
           '<form id="fSyncGb" data-s="'+esc(sy.id)+'" data-np="'+sy.gbBalance+'" class="col">' +
           '<div class="seg"><button type="button" class="segb on" data-act="symode" data-v="match">📱 Match GlobeOne</button><button type="button" class="segb" data-act="symode" data-v="direct">✏️ Direct Pool / +Bonus</button></div>' +
           '<div class="g2"><div class="stat"><div class="xxs mut">Current Free Pool</div><strong class="grn">'+fGb(sy.gbBalance)+'</strong></div><div class="stat"><div class="xxs mut">Still Reserved ('+sy.buyers.length+'/3)</div><strong id="syStRsv" class="sky">'+fGb(rsv)+'</strong></div></div>' +
-          '<div id="syMatchW" class="col"><div><label class="lbl">GlobeOne Group Data Remaining (GB)</label><input id="syTot" type="number" step="0.01" min="0" class="inp" value="'+expG1+'" /></div>' + slotsHtml + '</div>' +
-          '<div id="syDirW" class="col hid"><div><label class="lbl">Sellable Free Pool (GB)</label><input id="syPool" type="number" step="0.01" min="0" class="inp" value="'+sy.gbBalance+'" /><div class="g4" style="margin-top:6px;">'+[0.5,1,2,3].map(function(g){return '<button type="button" class="cbtn" data-act="sybchip" data-v="'+g+'">🎁 +'+g+' GB</button>';}).join('')+'</div></div></div>' +
+          '<div id="syMatchW" class="col"><div><label class="lbl">GlobeOne Group Data Remaining (GB)</label><input id="syTot" type="number" step="any" min="0" class="inp" value="'+expG1+'" /></div>' + slotsHtml + '</div>' +
+          '<div id="syDirW" class="col hid"><div><label class="lbl">Sellable Free Pool (GB)</label><input id="syPool" type="number" step="any" min="0" class="inp" value="'+sy.gbBalance+'" /><div class="g4" style="margin-top:6px;">'+[0.5,1,2,3].map(function(g){return '<button type="button" class="cbtn" data-act="sybchip" data-v="'+g+'">🎁 +'+g+' GB</button>';}).join('')+'</div></div></div>' +
           '<div id="syPrev" class="ban"></div>' +
           '<label id="syChkW" class="chk hid"><span id="syChkLbl">🎁 Count gain as Bonus GB</span><input id="syCntB" type="checkbox" checked /></label>' +
           '<label id="syPersW" class="chk hid"><span id="syPersLbl">👤 Count deficit as Personal Consumption</span><input id="syCntP" type="checkbox" checked /></label>' +
@@ -1084,7 +1149,7 @@
           '<div id="bSingleW" class="col">' +
           (!top ? '<div><label id="bNumLbl" class="lbl">Buyer Phone Number</label><input name="num" type="text" required class="inp" placeholder="09123456789" value="'+(ui.buyMode==='personal'?esc(state.cfg.personalPhone):'')+'" /></div>' : '<div class="rb xs"><span class="mut">'+(sl.personal?'👤 Personal Slot:':'Buyer:')+'</span><button type="button" class="cp" data-act="copy" data-v="'+esc(sl.number)+'">'+esc(sl.number)+' 📋</button></div>') +
           '<div id="bTierW"><label class="lbl">Select Tier (6 Tiers)</label><div class="g6">'+TORD.map(function(k){var t=TIERS[k];return '<button type="button" class="tbtn '+(t.id===ui.tier?'on':'')+'" data-act="ptier" data-v="'+t.id+'">'+tDot(t.id)+'<strong class="xxs">'+t.sh+'</strong><span style="font-size:9px" class="mut">'+t.sb+'</span></button>';}).join('')+'</div></div>' +
-          '<div class="g2"><div><label class="lbl">Data (GB)</label><input id="bGb" type="number" step="0.5" min="0.5" class="inp" value="'+initGb+'" /></div><div><label class="lbl">Total Price (₱)</label><input id="bPr" type="number" min="0" class="inp grn" style="font-weight:800" value="'+c.tot+'" /></div></div>' +
+          '<div class="g2"><div><label class="lbl">Data (GB)</label><input id="bGb" type="number" step="any" min="0.5" class="inp" value="'+initGb+'" /></div><div><label class="lbl">Total Price (₱)</label><input id="bPr" type="number" step="any" min="0" class="inp grn" style="font-weight:800" value="'+c.tot+'" /></div></div>' +
           '<div class="g4">'+GLOBE_DENOMS.map(function(g){return '<button type="button" class="cbtn" data-act="gbchip" data-v="'+g+'">'+g+' GB</button>';}).join('')+'</div>' +
           '<div id="bExtW"><label class="lbl">Extended Days (+₱3/day · 1GB = 1 base day)</label><div class="row"><button type="button" id="exM" class="sbtn" data-act="exstep" data-v="-1">−</button><input id="bExt" type="number" min="0" class="inp" style="text-align:center;font-weight:800" value="0" /><button type="button" id="exP" class="sbtn" data-act="exstep" data-v="1">+</button></div></div>' +
           '<div id="bBan" class="ban"></div>' +
@@ -1124,9 +1189,10 @@
           '<form id="fEditSlot" data-s="'+esc(esSim.id)+'" data-b="'+esc(eb.id)+'" data-pers="'+(eb.personal?'1':'0')+'" data-oldgb="'+eb.gb+'" data-pool="'+esSim.gbBalance+'" class="col">' +
           '<div><label class="lbl">'+(eb.personal?'Personal Phone / Label':'Buyer Phone Number')+'</label><input id="ebNum" type="text" required class="inp" value="'+esc(eb.number)+'" /></div>' +
           (!eb.personal ? ('<div><label class="lbl">Pricing Tier</label><div class="g6">'+TORD.map(function(k){var t=TIERS[k];return '<button type="button" class="tbtn '+(t.id===ui.edTier?'on':'')+'" data-act="edtier" data-v="'+t.id+'">'+tDot(t.id)+'<strong class="xxs">'+t.sh+'</strong><span style="font-size:9px" class="mut">'+t.sb+'</span></button>';}).join('')+'</div></div>') : '') +
-          '<div class="g3"><div><label class="lbl">Data (GB)</label><input id="ebGb" type="number" step="0.5" min="0.5" required class="inp" value="'+eb.gb+'" /></div>' +
-          (!eb.personal ? ('<div><label class="lbl">Total Price (₱)</label><input id="ebPr" type="number" step="0.5" min="0" required class="inp grn" style="font-weight:800" value="'+eb.totalPaid+'" /></div><div><label class="lbl">Ext Days</label><input id="ebExt" type="number" min="0" class="inp" value="'+(eb.extDays||0)+'" '+(gTier(curT).nx?'disabled':'')+' /></div>') : '<div><label class="lbl">Price</label><input class="inp" value="₱0" disabled /></div><div><label class="lbl">Used GB</label><input id="ebUsed" type="number" step="0.01" min="0" class="inp" value="'+(eb.usedGb||0)+'" /></div>') +
+          '<div class="g3"><div><label class="lbl">Data (GB)</label><input id="ebGb" type="number" step="any" min="0.5" required class="inp" value="'+eb.gb+'" /></div>' +
+          (!eb.personal ? ('<div><label class="lbl">Total Price (₱)</label><input id="ebPr" type="number" step="any" min="0" required class="inp grn" style="font-weight:800" value="'+eb.totalPaid+'" /></div><div><label class="lbl">Ext Days</label><input id="ebExt" type="number" min="0" class="inp" value="'+(eb.extDays||0)+'" '+(gTier(curT).nx?'disabled':'')+' /></div>') : '<div><label class="lbl">Price</label><input class="inp" value="₱0" disabled /></div><div><label class="lbl">Used GB</label><input id="ebUsed" type="number" step="any" min="0" class="inp" value="'+(eb.usedGb||0)+'" /></div>') +
           '</div>' +
+          '<div><label class="lbl">Used GB in GlobeOne</label><input id="ebUsedB" type="number" step="any" min="0" class="inp'+ (eb.personal?' hid':'') +'" value="'+(eb.usedGb||0)+'" /></div>' +
           '<div><label class="lbl">Expiration Date &amp; Time</label><input id="ebDt" type="datetime-local" required class="inp" value="'+toInp(eb.expiresAt)+'" /></div>' +
           '<label class="chk"><span>Sync GB difference with SIM Free Pool</span><input id="ebSync" type="checkbox" checked /></label>' +
           '<div id="ebBan" class="ban"></div>' +
@@ -1154,7 +1220,7 @@
         var sug = rb.usedGb>0 ? r2(Math.max(0, rb.gb - rb.usedGb)) : 0;
         openM(rb.personal ? 'Remove Personal Slot' : 'Remove Buyer & Reclaim Bonus GB', esc(rs.name)+' · Limit: '+fGb(rb.gb)+(rb.usedGb>0?' ('+fGb(rb.usedGb)+' used)':''),
           '<form id="fRmBuyer" data-s="'+esc(rs.id)+'" data-b="'+esc(rb.id)+'" class="col"><div class="slf rb"><span class="xs mut">GlobeOne Lookup:</span><button type="button" class="cp" data-act="copy" data-v="'+esc(rb.number)+'">'+esc(rb.number)+' 📋 Copy</button></div>' +
-          '<div><label class="lbl">'+(rb.personal?'↩️ Unused Personal GB to Return to SIM Free Pool':'🎁 Unused / Bonus GB to Reclaim to SIM Pool')+'</label><input id="rmBonus" type="number" step="0.01" min="0" class="inp" value="'+sug+'" />' +
+          '<div><label class="lbl">'+(rb.personal?'↩️ Unused Personal GB to Return to SIM Free Pool':'🎁 Unused / Bonus GB to Reclaim to SIM Pool')+'</label><input id="rmBonus" type="number" step="any" min="0" class="inp" value="'+sug+'" />' +
           '<div class="g5" style="margin-top:5px;"><button type="button" class="cbtn" data-act="rmchip" data-v="0">0</button><button type="button" class="cbtn" data-act="rmchip" data-v="0.5">+0.5 GB</button><button type="button" class="cbtn" data-act="rmchip" data-v="1">+1 GB</button><button type="button" class="cbtn" data-act="rmchip" data-v="2">+2 GB</button><button type="button" class="cbtn" data-act="rmchip" data-v="'+rb.gb+'">All '+rb.gb+'G</button></div></div>' +
           '<button type="submit" class="btn bt-red blg">Confirm Removed &amp; Free Slot</button></form>');
       }
@@ -1181,15 +1247,16 @@
         openM(ps.name+' — Rolling Profit & Break-Even', GCFG[ps.type].lbl+' · '+ps.number,
           '<form id="fGpnl" data-s="'+esc(ps.id)+'" class="col"><div class="g2"><div class="stat"><div class="xxs mut">Rolling Cycle Sales</div><strong class="grn">'+php(p.rev)+'</strong></div><div class="stat"><div class="xxs mut">Cumulative Cycle Cost</div><strong class="amb">'+php(p.cost,true)+'</strong></div><div class="stat"><div class="xxs mut">Rolling Cycle Net</div><strong class="'+(p.def?'amb':'grn')+'">'+(p.def?'-'+php(p.need,true):'+'+php(p.net,true))+'</strong></div><div class="stat"><div class="xxs mut">All-Time Net</div><strong class="'+(p.aNet>=0?'sky':'amb')+'">'+(p.aNet>=0?'+':'')+php(p.aNet,true)+'</strong></div></div>' +
           '<div class="ban '+(p.def?'lck':'grn')+'">'+(p.def?'Need ~<strong>'+Math.ceil(p.need/10)+' GB @ ₱10/GB</strong> or <strong>'+Math.ceil(p.need/35)+'× ₱35 (5G·1D)</strong> to break even':'🎉 Rolling promo cycle is in profit!')+'</div>' +
-          '<div class="g2"><div><label class="lbl">Custom Cycle Cost Override (₱)</label><input name="cc" type="number" step="0.25" class="inp" value="'+(ps.customCost!=null?ps.customCost:'')+'" placeholder="Auto ('+p.autoCost+')" /></div><div><label class="lbl">Pre-App Sales Adj (₱)</label><input name="adj" type="number" step="0.5" class="inp" value="'+(ps.preAppAdj||0)+'" /></div></div>' +
+          '<div class="g2"><div><label class="lbl">Custom Cycle Cost Override (₱)</label><input name="cc" type="number" step="any" class="inp" value="'+(ps.customCost!=null?ps.customCost:'')+'" placeholder="Auto ('+p.autoCost+')" /></div><div><label class="lbl">Pre-App Sales Adj (₱)</label><input name="adj" type="number" step="any" class="inp" value="'+(ps.preAppAdj||0)+'" /></div></div>' +
           '<div class="g2"><button type="submit" class="btn bt-sky">Save P&amp;L</button><button type="button" class="btn bt-gho" data-act="rst-cyc" data-s="'+esc(ps.id)+'">🔄 Start Fresh Cycle</button></div></form>');
       }
       else if (a==='rst-cyc') {
         var cs = state.sims.find(function(x){return x.id===b.dataset.s;});
         if (cs) {
-          var cp = gPnl(cs);
+          var cp = gPnl(cs), nowC = Date.now();
           cs.histCost = r2((cs.histCost||0) + cp.cost);
-          cs.cycleStart = Date.now(); cs.cycleCost = 0; cs.preAppAdj = 0; cs.customCost = null;
+          cs.cycleStart = nowC; cs.cycleCost = 0; cs.preAppAdj = 0; cs.customCost = null;
+          if (!cs.promoExpiresAt || cs.promoExpiresAt <= nowC) { cs.gbBalance = 0; cs.active = false; }
           save(); closeM(); render(); toast('Started fresh P&L cycle (₱0 / ₱0)');
         }
       }
@@ -1197,8 +1264,8 @@
         var gs = b.dataset.s ? state.sims.find(function(x){return x.id===b.dataset.s;}) : null;
         openM(gs?'Edit Globe SIM':'Add Globe SIM', 'Strictly 3 Surf4All Slots · Cumulative Load Cost Pool',
           '<form id="fGsim" data-s="'+(gs?esc(gs.id):'')+'" class="col"><div class="g2"><div><label class="lbl">SIM Name</label><input name="name" required class="inp" value="'+(gs?esc(gs.name):'Globe SIM '+(state.sims.length+1))+'" /></div><div><label class="lbl">Phone</label><input name="num" required class="inp" value="'+(gs?esc(gs.number):'09123456780')+'" /></div></div>' +
-          '<div class="g2"><div><label class="lbl">Type</label><select name="type" class="inp"><option value="regular" '+(!gs||gs.type==='regular'?'selected':'')+'>Regular 9GB (₱99)</option><option value="heavy" '+(gs&&gs.type==='heavy'?'selected':'')+'>Heavy 50GB (₱199)</option></select></div><div><label class="lbl">Free Pool GB</label><input name="gb" type="number" step="0.01" class="inp" value="'+(gs?gs.gbBalance:9)+'" /></div></div>' +
-          '<div class="g2"><div><label class="lbl">Load Balance (₱)</label><input name="load" type="number" step="0.5" class="inp" value="'+(gs?gs.loadBalance:0)+'" /></div><div><label class="lbl">Load Cash Cost (₱)</label><input name="lcost" type="number" step="0.25" class="inp" value="'+(gs?gs.loadCashCost:0)+'" /></div></div>' +
+          '<div class="g2"><div><label class="lbl">Type</label><select name="type" class="inp"><option value="regular" '+(!gs||gs.type==='regular'?'selected':'')+'>Regular 9GB (₱99)</option><option value="heavy" '+(gs&&gs.type==='heavy'?'selected':'')+'>Heavy 50GB (₱199)</option></select></div><div><label class="lbl">Free Pool GB</label><input name="gb" type="number" step="any" class="inp" value="'+(gs?gs.gbBalance:9)+'" /></div></div>' +
+          '<div class="g2"><div><label class="lbl">Load Balance (₱)</label><input name="load" type="number" step="any" class="inp" value="'+(gs?gs.loadBalance:0)+'" /></div><div><label class="lbl">Load Cash Cost (₱)</label><input name="lcost" type="number" step="any" class="inp" value="'+(gs?gs.loadCashCost:0)+'" /></div></div>' +
           '<div class="g2"><div><label class="lbl">Promo Expiry</label><input name="exp" type="datetime-local" class="inp" value="'+toInp(gs&&gs.promoExpiresAt?gs.promoExpiresAt:hrs(168))+'" /></div><div><label class="lbl">Load Expiry (Optional)</label><input name="lexp" type="datetime-local" class="inp" value="'+(gs&&gs.loadExpiry?toInp(gs.loadExpiry):'')+'" /></div></div>' +
           '<label class="chk"><span>Promo Active</span><input name="act" type="checkbox" '+(!gs||gs.active?'checked':'')+' /></label>' +
           '<button type="submit" class="btn bt-sky blg">Save Globe SIM</button>'+(gs?'<button type="button" class="btn bt-reds blg" data-act="del-gsim" data-s="'+esc(gs.id)+'">Delete SIM</button>':'')+'</form>');
@@ -1217,8 +1284,8 @@
           '<div id="sdSingleW" class="col">' +
           '<input id="sdBuy" class="inp" placeholder="Buyer Phone / Note (optional)" />' +
           '<div class="g2">'+SMORD.map(function(k){var m=SMODES[k]; var dot=m.c?'<span class="tdot" style="background:'+m.c+'"></span> ':''; return '<button type="button" class="tbtn '+(m.id===ui.smMode?'on':'')+'" data-act="smmode" data-v="'+m.id+'"><strong class="xs">'+dot+m.lb+'</strong><span class="xxs mut">'+m.sb+'</span></button>';}).join('')+'</div>' +
-          '<div><label id="sdQLbl" class="lbl">GB Quantity (1,000 MB/GB)</label><div class="row"><button type="button" class="sbtn" data-act="sdstep" data-v="-1">−</button><input id="sdQty" type="number" min="1" class="inp" style="text-align:center;font-weight:800" value="'+initQ+'" /><button type="button" class="sbtn" data-act="sdstep" data-v="1">+</button></div></div>' +
-          '<div class="g2"><div><label class="lbl">Load Fee (₱1/tx)</label><input id="sdFee" type="number" min="0" class="inp" value="1" /></div><div><label class="lbl">Price (₱)</label><input id="sdPr" type="number" min="0" step="0.5" class="inp grn" style="font-weight:800" value="10" /></div></div>' +
+          '<div><label id="sdQLbl" class="lbl">GB Quantity (1,000 MB/GB)</label><div class="row"><button type="button" class="sbtn" data-act="sdstep" data-v="-1">−</button><input id="sdQty" type="number" step="any" min="1" class="inp" style="text-align:center;font-weight:800" value="'+initQ+'" /><button type="button" class="sbtn" data-act="sdstep" data-v="1">+</button></div></div>' +
+          '<div class="g2"><div><label class="lbl">Load Fee (₱1/tx)</label><input id="sdFee" type="number" step="any" min="0" class="inp" value="1" /></div><div><label class="lbl">Price (₱)</label><input id="sdPr" type="number" min="0" step="any" class="inp grn" style="font-weight:800" value="10" /></div></div>' +
           '<div id="sdBan" class="ban"></div><button type="submit" id="sdSub" class="btn bt-grn blg">Send PasaData</button></div></form>');
         syncSmData(true);
       }
@@ -1248,7 +1315,7 @@
         openM('🔄 Sync GB — '+sh.name, '1 GB = 1,024 MB · Deficits count as 👤 Personal Consumption',
           '<form id="fSmSync" data-id="'+esc(sh.id)+'" class="col">' +
           '<div class="g3"><div class="stat"><div class="xxs mut">Tracked GB</div><strong class="grn">'+fGb(trkGb)+'</strong></div><div class="stat"><div class="xxs mut">Tracked MB</div><strong class="sky">'+fMb(sh.mb)+'</strong></div><div class="stat"><div class="xxs mut">~1GB Sends</div><strong>~'+Math.floor(sh.mb/1000)+'×</strong></div></div>' +
-          '<div class="g2"><div><label class="lbl">Actual Remaining GB (Smart App)</label><input id="ssGb" type="number" step="0.01" min="0" required class="inp" value="'+trkGb+'" /></div><div><label class="lbl">Actual Remaining MB</label><input id="ssMb" type="number" step="1" min="0" required class="inp" value="'+sh.mb+'" /></div></div>' +
+          '<div class="g2"><div><label class="lbl">Actual Remaining GB (Smart App)</label><input id="ssGb" type="number" step="any" min="0" required class="inp" value="'+trkGb+'" /></div><div><label class="lbl">Actual Remaining MB</label><input id="ssMb" type="number" step="1" min="0" required class="inp" value="'+sh.mb+'" /></div></div>' +
           '<div id="ssPrev" class="ban">Matches tracked balance: <strong>'+fGb(trkGb)+' ('+fMb(sh.mb)+')</strong></div>' +
           '<label id="ssPersW" class="chk hid"><span>👤 Count deficit as Personal Consumption</span><input id="ssCntP" type="checkbox" checked /></label>' +
           '<button type="submit" class="btn bt-sky blg">Save Synced Balance</button></form>');
@@ -1258,7 +1325,7 @@
         openM('Register All Data 599', '72×1,024 = 73,728 MB · Hub Load: '+php(rh.load,true)+' (Cost '+php(rh.loadCashCost,true)+')',
           '<form id="fSmReg" data-id="'+esc(rh.id)+'" class="col">' +
           (rhp.def ? '<div class="ban purb">Previous cycle deficit (<strong>-'+php(rhp.need,true)+'</strong>) will be closed as 👤 Personal Consumption.</div>' : '') +
-          '<div class="g3"><div><label class="lbl">MB</label><input id="srMb" type="number" class="inp" value="73728" /></div><div><label class="lbl">Load Cost</label><input id="srCost" type="number" min="1" class="inp" value="599" /></div><div><label class="lbl">Days</label><input id="srD" type="number" class="inp" value="30" /></div></div>' +
+          '<div class="g3"><div><label class="lbl">MB</label><input id="srMb" type="number" class="inp" value="73728" /></div><div><label class="lbl">Load Cost</label><input id="srCost" type="number" step="any" min="1" class="inp" value="599" /></div><div><label class="lbl">Days</label><input id="srD" type="number" class="inp" value="30" /></div></div>' +
           '<div id="srBan" class="ban"></div>' +
           '<div id="srShortW" class="g2 hid"><button type="button" class="btn bt-sky" data-act="m-smpull" data-t="'+esc(rh.id)+'">⬅ Pull Load</button><button type="button" class="btn bt-skys" data-act="m-load" data-net="smart" data-id="'+esc(rh.id)+'">+ Add Load</button></div>' +
           '<button id="srSub" type="submit" class="btn bt-grn blg">Activate All Data 599</button></form>');
@@ -1267,13 +1334,13 @@
       else if (a==='m-smpasa') {
         var ps2 = state.smart.find(function(x){return x.id===b.dataset.id;}); if (!ps2) return;
         openM('Pasaload / Promo Sale', esc(ps2.name)+' · Load: '+php(ps2.load,true)+' (Cost '+php(ps2.loadCashCost,true)+')',
-          '<form id="fSmPasa" data-id="'+esc(ps2.id)+'" class="col"><input id="spNote" class="inp" placeholder="Buyer Phone / Promo (optional)" /><div class="g3"><div><label class="lbl">Load Sent (₱)</label><input id="spAmt" type="number" min="1" required class="inp" value="100" /></div><div><label class="lbl">Fee (₱)</label><input id="spFee" type="number" min="0" step="0.5" class="inp" value="1" /></div><div><label class="lbl">Cash Paid (₱)</label><input id="spPr" type="number" min="0" step="0.5" required class="inp grn" style="font-weight:800" value="100" /></div></div><button type="submit" class="btn bt-sky blg">Confirm Pasaload</button></form>');
+          '<form id="fSmPasa" data-id="'+esc(ps2.id)+'" class="col"><input id="spNote" class="inp" placeholder="Buyer Phone / Promo (optional)" /><div class="g3"><div><label class="lbl">Load Sent (₱)</label><input id="spAmt" type="number" step="any" min="1" required class="inp" value="100" /></div><div><label class="lbl">Fee (₱)</label><input id="spFee" type="number" min="0" step="any" class="inp" value="1" /></div><div><label class="lbl">Cash Paid (₱)</label><input id="spPr" type="number" min="0" step="any" required class="inp grn" style="font-weight:800" value="100" /></div></div><button type="submit" class="btn bt-sky blg">Confirm Pasaload</button></form>');
       }
       else if (a==='m-smpull') {
         var h2 = hubSim(), tgt = b.dataset.t||(h2?h2.id:state.smart[0].id), src = b.dataset.s||(state.smart.find(function(x){return x.id!==tgt&&x.load>1;})||state.smart[0]).id;
         openM('⬅ Pull / Transfer Smart Load', 'Moves proportional cash cost pool into destination SIM',
           '<form id="fSmPull" class="col"><div class="g2"><div><label class="lbl">From (-Amt - Fee)</label><select id="plS" class="inp">'+state.smart.map(function(x){return '<option value="'+esc(x.id)+'" '+(x.id===src?'selected':'')+'>'+esc(x.name)+' ('+php(x.load)+')</option>';}).join('')+'</select></div><div><label class="lbl">To (+Amt)</label><select id="plT" class="inp">'+state.smart.map(function(x){return '<option value="'+esc(x.id)+'" '+(x.id===tgt?'selected':'')+'>'+esc(x.name)+' ('+php(x.load)+')</option>';}).join('')+'</select></div></div>' +
-          '<div class="g2"><div><label class="lbl">Load Amount (₱)</label><input id="plA" type="number" min="1" required class="inp" value="200" /></div><div><label class="lbl">Transfer Fee (₱)</label><input id="plF" type="number" min="0" step="0.5" class="inp" value="1" /></div></div>' +
+          '<div class="g2"><div><label class="lbl">Load Amount (₱)</label><input id="plA" type="number" step="any" min="1" required class="inp" value="200" /></div><div><label class="lbl">Transfer Fee (₱)</label><input id="plF" type="number" min="0" step="any" class="inp" value="1" /></div></div>' +
           '<div><label class="lbl">Overwrite Destination Load Expiry (Optional)</label><input id="plExp" type="datetime-local" class="inp" value="" />' +
           '<div class="g4" style="margin-top:5px;">'+[[0,'Keep'],[15,'+15d'],[30,'+30d'],[60,'+60d']].map(function(p){return '<button type="button" class="cbtn" data-act="expchip" data-t="plExp" data-d="'+p[0]+'">'+p[1]+'</button>';}).join('')+'</div></div>' +
           '<button type="submit" class="btn bt-sky blg">Transfer Load &amp; Cost</button></form>');
@@ -1283,9 +1350,24 @@
         openM(es?'Edit Smart SIM':'Add Smart SIM', '1 PasaData Hub + Pasaload SIMs',
           '<form id="fSmEdit" data-id="'+(es?esc(es.id):'')+'" class="col"><div class="g2"><div><label class="lbl">Name</label><input name="name" required class="inp" value="'+(es?esc(es.name):'Smart Load '+state.smart.length)+'" /></div><div><label class="lbl">Phone</label><input name="num" required class="inp" value="'+(es?esc(es.number):'09123456700')+'" /></div></div>' +
           '<div class="g2"><div><label class="lbl">Role</label><select name="role" class="inp"><option value="load" '+(!es||es.role==='load'?'selected':'')+'>Pasaload SIM</option><option value="data" '+(es&&es.role==='data'?'selected':'')+'>PasaData Hub</option></select></div><div><label class="lbl">MB Stock</label><input name="mb" type="number" class="inp" value="'+(es?es.mb:0)+'" /></div></div>' +
-          '<div class="g2"><div><label class="lbl">Load Balance (₱)</label><input name="load" type="number" step="0.5" class="inp" value="'+(es?es.load:0)+'" /></div><div><label class="lbl">Load Cash Cost (₱)</label><input name="lcost" type="number" step="0.25" class="inp" value="'+(es?es.loadCashCost:0)+'" /></div></div>' +
+          '<div class="g2"><div><label class="lbl">Load Balance (₱)</label><input name="load" type="number" step="any" class="inp" value="'+(es?es.load:0)+'" /></div><div><label class="lbl">Load Cash Cost (₱)</label><input name="lcost" type="number" step="any" class="inp" value="'+(es?es.loadCashCost:0)+'" /></div></div>' +
           '<div class="g2"><div><label class="lbl">Load Expiry</label><input name="lexp" type="datetime-local" class="inp" value="'+(es&&es.loadExpiry?toInp(es.loadExpiry):'')+'" /></div><div><label class="lbl">Promo Expiry (Hub)</label><input name="pexp" type="datetime-local" class="inp" value="'+(es&&es.exp?toInp(es.exp):'')+'" /></div></div>' +
           '<button type="submit" class="btn bt-sky blg">Save Smart SIM</button></form>');
+      }
+
+      // DITO GB Resell
+      else if (a==='m-dito') {
+        ui.dtRate = '10';
+        openM('🟥 Sell DITO GB', 'Supplier Cost: '+php(state.cfg.ditoCost,true)+'/GB · Today: '+ditoTodayCnt()+'/5',
+          '<form id="fDito" class="col"><input id="dtBuy" class="inp" placeholder="Buyer Phone (optional)" /><div class="g3">'+[['10','₱10/GB'],['9','₱9/GB'],['c','Custom']].map(function(r){return '<button type="button" class="tbtn '+(ui.dtRate===r[0]?'on':'')+'" data-act="dtrate" data-v="'+r[0]+'"><strong class="xs">'+r[1]+'</strong></button>';}).join('')+'</div>' +
+          '<div class="g3"><div><label class="lbl">GB</label><input id="dtGb" type="number" step="any" min="0.5" class="inp" value="1" /></div><div><label class="lbl">Cost/GB (₱)</label><input id="dtCost" type="number" step="any" min="0" class="inp amb" value="'+state.cfg.ditoCost+'" /></div><div><label class="lbl">Total Sell (₱)</label><input id="dtPr" type="number" step="any" min="0" class="inp grn" style="font-weight:800" value="10" /></div></div>' +
+          '<div class="g5">'+[1,2,3,5,10].map(function(g){return '<button type="button" class="cbtn" data-act="dtgbc" data-v="'+g+'">'+g+' GB</button>';}).join('')+'</div><div id="dtBan" class="ban"></div><button type="submit" class="btn bt-red blg">Log DITO Sale</button></form>');
+        syncDito(true);
+      }
+      else if (a==='dtrate') { ui.dtRate=b.dataset.v; document.querySelectorAll('[data-act="dtrate"]').forEach(function(x){x.classList.toggle('on',x.dataset.v===ui.dtRate);}); syncDito(true); }
+      else if (a==='dtgbc') { document.getElementById('dtGb').value=b.dataset.v; syncDito(true); }
+      else if (a==='m-ditocfg') {
+        openM('DITO Supplier & Stock Settings', '', '<form id="fDitoCfg" class="col"><div class="g2"><div><label class="lbl">Default Cost/GB (₱)</label><input id="dcC" type="number" step="any" min="0" class="inp" value="'+state.cfg.ditoCost+'" /></div><div><label class="lbl">Optional Stock GB</label><input id="dcS" type="number" step="any" min="0" class="inp" value="'+(state.cfg.ditoStock||0)+'" /></div></div><button type="submit" class="btn bt-sky blg">Save</button></form>');
       }
 
       // DITO GB Resell
@@ -1347,6 +1429,8 @@
       var id = e.target.id;
       if (id==='grFresh') updGRenew();
       else if (id==='ebSync') syncEditSlot(false);
+      else if (id==='sFrom') { ui.salesFrom = e.target.value; render(); }
+      else if (id==='sTo') { ui.salesTo = e.target.value; render(); }
     });
 
     document.addEventListener('input', function (e) {
@@ -1495,7 +1579,9 @@
         } else {
           var nTier = gTier(ui.edTier), nExt = nTier.nx ? 0 : Math.max(0, parseInt(document.getElementById('ebExt').value,10)||0);
           var nPr = Math.max(0, r2(document.getElementById('ebPr').value)), pDiff = r2(nPr - eb.totalPaid), extDiff = nExt - (eb.extDays||0);
-          eb.number = nNum; eb.gb = nGb; eb.usedGb = Math.min(nGb, eb.usedGb||0);
+          var ubEl = document.getElementById('ebUsedB');
+          eb.number = nNum; eb.gb = nGb;
+          eb.usedGb = ubEl ? Math.min(nGb, Math.max(0, r2(ubEl.value))) : Math.min(nGb, eb.usedGb||0);
           eb.totalPaid = nPr; eb.extDays = nExt; eb.extFee = nExt * 3; eb.expiresAt = nExp; eb.noExt = nTier.nx;
           if (eb.circles && eb.circles.length) eb.circles[eb.circles.length - 1] = nTier.id; else eb.circles = [nTier.id];
           linkedRows.forEach(function(r){ r.buyer = nNum; r.slotId = eb.id; });
