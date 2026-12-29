@@ -194,6 +194,14 @@
       if (m && (k==='sm_pasa'||k==='smart_pasa')) { setSimBal(m, simBal(m)+x.loadAmt+x.fee); m.loadCashCost=r2((m.loadCashCost||0)+x.cost); }
       return '';
     }
+    function slotsText(s) {
+      var M=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+      return s.buyers.filter(function(b){return !b.personal;}).map(function(b){
+        var d=new Date(b.expiresAt), t=gTier(b.circles[b.circles.length-1]).id, star=t==='t9'||t==='t50'?'*':t==='t8'?'**':'';
+        return b.number+'\n'+d.getDate()+' '+M[d.getMonth()]+' '+d.getFullYear()+' at '+(d.getHours()%12||12)+':'+String(d.getMinutes()).padStart(2,'0')+(d.getHours()<12?'AM':'PM')+'\n'+b.gb+'gb Sent'+star;
+      }).join('\n\n');
+    }
+    function expChips(id, promo) { return (promo?[['6','+6 Days'],['c','Custom']]:[['m1','+1 Month'],['y1','+1 Year']]).map(function(p){ return '<button type="button" class="cbtn" data-act="expchip" data-t="'+id+'" data-d="'+p[0]+'">'+p[1]+'</button>'; }).join(''); }
     function uid() { return 'i' + Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
     function r2(n) { return Math.round((Number(n)||0)*100)/100; }
     function esc(s) { return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
@@ -387,7 +395,7 @@
     }
 
     var defTo = toDateInp(Date.now()), defFrom = toDateInp(Date.now() - 29*86400000);
-    var ui = { tab:'action', slQ:'', sSort:'open', gFlt:'all', simQ:'', smSeg:'smart', salesNet:'all', salesPer:'all', salesFrom:defFrom, salesTo:defTo, tier:'t10', edTier:'t10', buyMode:'buyer', syncMode:'match', gBatch:[], smMode:'gb10', smBatch:[], dtRate:'10', slType:'all', simType:'all', ldChip:'20' };
+    var ui = { tab:'action', slQ:'', sSort:'open', gFlt:'all', simQ:'', smSeg:'smart', salesNet:'all', salesPer:'all', salesFrom:defFrom, salesTo:defTo, tier:'t10', edTier:'t10', buyMode:'buyer', syncMode:'match', gBatch:[], smMode:'gb10', smBatch:[], dtRate:'10', slType:'all', openSim:{}, simType:'all', ldChip:'20' };
 
     function simOpen(s) { return s.active ? Math.max(0, GLOBE_MAX_SLOTS - s.buyers.length) : 0; }
     function simReserved(s) { return r2(s.buyers.reduce(function(a,b){return b.personal?a:a+Math.max(0,(Number(b.gb)||0)-(Number(b.usedGb)||0));},0)); }
@@ -688,7 +696,8 @@
           var s = x.s, p = x.p, rsv = simReserved(s), cfg = GCFG[s.type];
           var leTxt = s.loadExpiry ? ('💳 Load: '+fSdt(s.loadExpiry)+' ('+tDiff(s.loadExpiry)+')') : '💳 + Load Exp';
           var pExp = s.promoExpiresAt && s.promoExpiresAt <= now;
-          return '<div class="card"><div class="rb"><div class="row wrap"><strong>'+esc(s.name)+'</strong><span class="bdg '+(s.type==='heavy'?'b-pur':'b-sky')+'">'+cfg.lbl+'</span><button class="bdg '+(!s.active?'b-mut':pExp?'b-red':'b-grn')+'" data-act="m-exp" data-net="globe" data-id="'+esc(s.id)+'" data-f="promo">📶 '+(s.active?(pExp?'Expired ':'')+esc(tDiff(s.promoExpiresAt)):'Standby')+'</button><button class="bdg '+expCls(s.loadExpiry,s.loadBalance>0)+'" data-act="m-exp" data-net="globe" data-id="'+esc(s.id)+'" data-f="load">'+esc(leTxt)+'</button></div><button class="cp" data-act="copy" data-v="'+esc(s.number)+'">'+esc(s.number)+' 📋</button></div>' +
+          if (!ui.openSim[s.id]) return '<button class="card" style="width:100%;text-align:left;color:inherit;font:inherit;" data-act="simx" data-s="'+esc(s.id)+'"><div class="rb"><div class="row wrap"><strong>'+esc(s.name)+'</strong><span class="bdg '+(s.type==='heavy'?'b-pur':'b-sky')+'">'+cfg.lbl+'</span><span class="bdg '+(!s.active?'b-mut':pExp?'b-red':'b-grn')+'">📶 '+(s.active?(pExp?'Expired ':'')+esc(tDiff(s.promoExpiresAt)):'Standby')+'</span></div></div><div class="xs mut" style="margin-top:5px;">Free <strong class="grn">'+fGb(s.gbBalance)+'</strong> · Load '+php(s.loadBalance,true)+' · '+s.buyers.length+'/3 slots</div></button>';
+          return '<div class="card" style="cursor:pointer;" data-act="simx" data-s="'+esc(s.id)+'"><div class="rb"><div class="row wrap"><strong>'+esc(s.name)+'</strong><span class="bdg '+(s.type==='heavy'?'b-pur':'b-sky')+'">'+cfg.lbl+'</span><button class="bdg '+(!s.active?'b-mut':pExp?'b-red':'b-grn')+'" data-act="m-exp" data-net="globe" data-id="'+esc(s.id)+'" data-f="promo">📶 '+(s.active?(pExp?'Expired ':'')+esc(tDiff(s.promoExpiresAt)):'Standby')+'</button><button class="bdg '+expCls(s.loadExpiry,s.loadBalance>0)+'" data-act="m-exp" data-net="globe" data-id="'+esc(s.id)+'" data-f="load">'+esc(leTxt)+'</button></div><button class="cp" data-act="copy" data-v="'+esc(s.number)+'">'+esc(s.number)+' 📋</button></div>' +
             '<div class="g3" style="margin-top:8px;"><div class="stat"><div class="xxs mut">Free Pool</div><strong class="grn">'+fGb(s.gbBalance)+'</strong><div class="xxs mut">GlobeOne: '+fGb(s.gbBalance+rsv)+'</div></div><div class="stat"><div class="xxs mut">🎁 Bonus / 👤 Me</div><strong class="pur">+'+fGb(s.bonusGb)+'</strong><div class="xxs mut">👤 '+fGb(s.personalGb)+' · '+s.buyers.length+'/3</div></div><div class="stat"><div class="xxs mut">Load · Cost Pool</div><strong class="'+(s.loadBalance<cfg.cost?'amb':'sky')+'">'+php(s.loadBalance,true)+'</strong><div class="xxs mut">Cost '+php(s.loadCashCost,true)+(s.loadBalance>0?' ('+avgDisc(s.loadBalance,s.loadCashCost)+'%)':'')+'</div></div></div>' +
             '<button class="pbox" style="margin:8px 0;" data-act="m-gpnl" data-s="'+esc(s.id)+'"><div class="rb" style="width:100%;"><span class="xs">Rolling Cycle: <strong>'+php(p.rev)+' / '+php(p.cost,true)+'</strong></span><span class="bdg '+(p.def?'b-amb':'b-grn')+'">'+(p.def?'🟠 Deficit -'+php(p.need,true)+' · Need '+php(p.need,true):'🟢 Profit +'+php(p.net,true))+'</span></div><div class="trk"><div class="fil" style="width:'+(p.rev>0?Math.max(6,p.pct):0)+'%;background:'+(p.def?'var(--amb)':'var(--grn)')+'"></div></div></button>' +
             '<div class="g5"><button class="btn bsm bt-skys" data-act="m-syncgb" data-s="'+esc(s.id)+'">🔄 Sync GB</button><button class="btn bsm bt-gho" data-act="m-load" data-net="globe" data-id="'+esc(s.id)+'">+ Load</button><button class="btn bsm bt-gho amb" data-act="m-grenew" data-s="'+esc(s.id)+'">Renew</button><button class="btn bsm bt-gho sky" data-act="m-gpnl" data-s="'+esc(s.id)+'">₱ P&amp;L</button><button class="btn bsm bt-gho" data-act="m-gsim" data-s="'+esc(s.id)+'">Edit</button></div></div>';
@@ -1125,6 +1134,8 @@
       if (a==='close') closeM();
       else if (a==='smtog') { ui.smOpen=!ui.smOpen; render(); }
       else if (a==='recap') copyTxt(ui.recap, 'Recap copied');
+      else if (a==='copyslots') { var cs=state.sims.find(function(x){return x.id===b.dataset.s;}), tx=cs?slotsText(cs):''; if (tx) copyTxt(tx,'Slots copied'); else toast('No buyer slots to copy'); }
+      else if (a==='simx') { ui.openSim[b.dataset.s]=!ui.openSim[b.dataset.s]; render(); }
       else if (a==='sbtog') { ui.sbOpen=!ui.sbOpen; render(); }
       else if (a==='ptype') { ui[b.dataset.k]=b.dataset.v; render(); }
       else if (a==='unit') { var ui2=document.getElementById(b.dataset.for), to=b.dataset.v; if (ui2.dataset.unit!==to) { var f2=to==='MB'?1024:1/1024; ui2.value=r2(Number(ui2.value)*f2); ui2.max=r2(Number(ui2.max)*f2); ui2.dataset.unit=to; } b.parentNode.querySelectorAll('[data-act="unit"]').forEach(function(x){x.classList.toggle('on',x===b);}); updSyncPrev(); updRm(); }
@@ -1154,15 +1165,15 @@
         openM((fld==='promo'?'📶 Edit Promo Expiry':'💳 Edit Load Expiry')+' — '+obj.name, cur ? ('Current: '+fDt(cur)+' ('+tDiff(cur)+')') : 'Currently unset',
           '<form id="fExp" data-net="'+net+'" data-id="'+esc(obj.id)+'" data-f="'+fld+'" class="col">' +
           '<div><label class="lbl">Expiration Date &amp; Time</label><input id="exDt" type="datetime-local" class="inp" value="'+toInp(cur||hrs(720))+'" /></div>' +
-          '<div class="g3">'+[[3,'+3 Days'],[15,'+15 Days'],[30,'+30 Days'],[60,'+60 Days'],[365,'+1 Year'],[0,'Clear']].map(function(p){
-            return '<button type="button" class="cbtn" data-act="expchip" data-t="exDt" data-d="'+p[0]+'">'+p[1]+'</button>';
-          }).join('')+'</div>' +
+          '<div class="g2">'+expChips('exDt', fld==='promo')+'</div>' +
           '<button type="submit" class="btn bt-sky blg">Save Expiry</button></form>');
       }
       else if (a==='expchip') {
         var inp = document.getElementById(b.dataset.t), d = Number(b.dataset.d);
         if (!inp) return;
-        inp.value = d === 0 ? '' : toInp(Date.now() + d*86400000);
+        var k=b.dataset.d, nd=new Date();
+        if (k==='c') { inp.focus(); try { inp.showPicker(); } catch(e) {} }
+        else { if (k==='m1') nd.setMonth(nd.getMonth()+1); else if (k==='y1') nd.setFullYear(nd.getFullYear()+1); else nd.setTime(nd.getTime()+d*86400000); inp.value=toInp(nd.getTime()); }
       }
 
       // Shared Cumulative Load Top-Up Modal (Globe & Smart — Strictly 3 Chips: 0%, 20%, Custom)
@@ -1182,9 +1193,7 @@
           '<div class="g2"><div><label class="lbl">Discount (%)</label><input id="ldDisc" type="number" min="0" max="95" step="any" class="inp sky" value="'+defD+'" /></div><div><label class="lbl">Cash Paid (₱)</label><input id="ldCash" type="number" min="0" step="any" required class="inp grn" style="font-weight:800" value="'+r2(defAmt*(1-defD/100))+'" /></div></div>' +
           '<div id="ldPrev" class="ban"></div>' +
           '<div><label class="lbl">Overwrite Load Expiry (Optional · Leave blank to keep current)</label><input id="ldExp" type="datetime-local" class="inp" value="" />' +
-          '<div class="g3" style="margin-top:5px;">'+[[0,'Keep Current'],[3,'+3d'],[15,'+15d'],[30,'+30d'],[60,'+60d'],[365,'+1yr']].map(function(p){
-            return '<button type="button" class="cbtn" data-act="expchip" data-t="ldExp" data-d="'+p[0]+'">'+p[1]+'</button>';
-          }).join('')+'</div></div>' +
+          '<div class="g2" style="margin-top:5px;">'+expChips('ldExp')+'</div></div>' +
           '<button type="submit" class="btn bt-sky blg">Add to Cumulative Load Pool</button></form>');
         updLoadPrev('disc');
       }
@@ -1214,6 +1223,7 @@
           '<div id="syPrev" class="ban"></div>' +
           '<label id="syChkW" class="chk hid"><span id="syChkLbl">🎁 Count gain as Bonus GB</span><input id="syCntB" type="checkbox" checked /></label>' +
           '<label id="syPersW" class="chk hid"><span id="syPersLbl">👤 Count deficit as Personal Consumption</span><input id="syCntP" type="checkbox" checked /></label><input id="syNote" class="inp" placeholder="Note for a deficit (optional)" />' +
+          '<button type="button" class="btn bt-gho" data-act="copyslots" data-s="'+esc(sy.id)+'">📋 Copy Slots</button>' +
           '<button type="submit" class="btn bt-sky blg">Save Synced Free Pool</button></form>');
         updSyncPrev();
       }
@@ -1438,7 +1448,7 @@
           '<form id="fSmPull" class="col"><div class="g2"><div><label class="lbl">From (-Amt - Fee)</label><select id="plS" class="inp">'+state.smart.map(function(x){return '<option value="'+esc(x.id)+'" '+(x.id===src?'selected':'')+'>'+esc(x.name)+' ('+php(x.load)+')</option>';}).join('')+'</select></div><div><label class="lbl">To (+Amt)</label><select id="plT" class="inp">'+state.smart.map(function(x){return '<option value="'+esc(x.id)+'" '+(x.id===tgt?'selected':'')+'>'+esc(x.name)+' ('+php(x.load)+')</option>';}).join('')+'</select></div></div>' +
           '<div class="g2"><div><label class="lbl">Load Amount (₱)</label><input id="plA" type="number" step="any" min="1" required class="inp" value="200" /></div><div><label class="lbl">Transfer Fee (₱)</label><input id="plF" type="number" min="0" step="any" class="inp" value="1" /></div></div>' +
           '<div><label class="lbl">Overwrite Destination Load Expiry (Optional)</label><input id="plExp" type="datetime-local" class="inp" value="" />' +
-          '<div class="g4" style="margin-top:5px;">'+[[0,'Keep'],[15,'+15d'],[30,'+30d'],[60,'+60d']].map(function(p){return '<button type="button" class="cbtn" data-act="expchip" data-t="plExp" data-d="'+p[0]+'">'+p[1]+'</button>';}).join('')+'</div></div>' +
+          '<div class="g2" style="margin-top:5px;">'+expChips('plExp')+'</div></div>' +
           '<button type="submit" class="btn bt-sky blg">Transfer Load &amp; Cost</button></form>');
       }
       else if (a==='m-smedit') {
