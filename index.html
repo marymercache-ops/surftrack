@@ -385,6 +385,7 @@
       freed.forEach(function(f){ var s=sims[f.sim], left=f.gb; s.gbBalance=r2(s.gbBalance+f.gb); s.personalGb=Math.max(0,r2(s.personalGb-f.gb));
         ledger.forEach(function(x){ if (x.kind==='personal' && x.slotId===f.slot) { var t=Math.min(x.gb,left); x.gb=r2(x.gb-t); left=r2(left-t); } }); });
       (raw.ledger||[]).forEach(function(o){ if (o && o.poolGb!=null) ledger.forEach(function(x){ if (x.id===String(o.id)) { x.poolGb=o.poolGb; x.poolCost=o.poolCost; } }); });
+      (raw.ledger||[]).forEach(function(o){ if (o && o.unit!=null) ledger.forEach(function(x){ if (x.id===String(o.id)) x.unit=Number(o.unit)||0; }); });
       return {
         retired:Array.isArray(raw.retired)?raw.retired:[], backupAt:ms(raw.backupAt||raw.lastBackupAt), bonusGbReclaimed:Math.max(r2(raw.bonusGbReclaimed), totB, ledB),
         cfg:{ theme:theme, personalPhone:myPh, pasaPct:clampPct(rc.pasaPct), ditoCost:Math.max(0,r2(dCost)), ditoStock:Math.max(0,r2(rc.ditoStock)), ditoCashCost:Math.max(0,r2(rc.ditoCashCost!=null?rc.ditoCashCost:(Number(rc.ditoStock)||0)*dCost)) },
@@ -392,8 +393,66 @@
       };
     }
 
+    var SALE_KINDS = ['sale','topup','sm_data','smart_data','sm_pasa','smart_pasa','dito_sale','other_sale'];
+    // Globe cost per GB: the SIM's latest renewal before this entry, else the promo price at its usual load discount
+    function globeUnit(x) {
+      var all = state.sims.concat(state.retired||[]);
+      var sim = all.find(function(s){return s.id===x.simId;}) || all.find(function(s){return s.name===x.simName;});
+      var last = null;
+      state.ledger.forEach(function(r){ if (r.net==='globe' && r.kind==='renew' && r.gb>0 && r.date<x.date && (r.simId?r.simId===x.simId:r.simName===x.simName) && (!last || r.date>last.date)) last = r; });
+      if (last) return last.cost/last.gb;
+      var c = GCFG[sim&&sim.type]||GCFG.regular;
+      return c.cost*(1-(Number(sim&&sim.lastDisc)||0)/100)/c.gb;
+    }
+    function stampUnits() { state.ledger.forEach(function(x){ if (x.net==='globe' && x.unit==null && (x.kind==='sale'||x.kind==='topup'||x.kind==='forfeit')) x.unit = globeUnit(x); }); }
+    function goodsCost(x) { return x.net==='globe' ? r2((x.gb||0)*(x.unit!=null?x.unit:globeUnit(x))) : r2(x.cost); }
+
+    function report(list) {
+      var blank = function(){ return { sales:0, cogs:0, exp:0, lost:0, n:0 }; };
+      var tot = blank(), net = {}, day = {}, ext = 0;
+      list.forEach(function(x){
+        var f = {};
+        if (SALE_KINDS.indexOf(x.kind)>=0) { f.sales = x.amount; f.cogs = goodsCost(x); f.n = 1; ext = r2(ext+(x.extFee||0)); }
+        else if (x.kind==='expense' || x.kind==='sm_pull') f.exp = x.cost;
+        else if (x.kind==='forfeit') f.lost = goodsCost(x);
+        else return;
+        var k = toDateInp(x.date), targets = [tot, day[k]||(day[k]=blank())];
+        if (x.kind!=='expense') targets.push(net[x.net]||(net[x.net]=blank()));
+        targets.forEach(function(t){ for (var p in f) t[p] = r2(t[p]+(f[p]||0)); });
+      });
+      return { tot:tot, net:net, day:day, ext:ext };
+    }
+    function profitOf(t) { return r2(t.sales - t.cogs - t.exp - t.lost); }
+    function money(n) { return (n<0?'-':'')+'₱'+Math.abs(Number(n)||0).toLocaleString('en-PH',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+    var NETN = { dito:'🟥 DITO', globe:'🌐 Globe', smart:'🟩 Smart', other:'🧺 Other' };
+
+    function reportCard(rp) {
+      var t = rp.tot, prf = profitOf(t);
+      var line = function(lbl, val, cls) { return '<div class="rb" style="padding:5px 0;"><span class="mut">'+lbl+'</span><strong class="'+(cls||'')+'">'+val+'</strong></div>'; };
+      var cols = function(a,b,c,strong) { return '<div style="display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:6px;padding:6px 0;border-top:1px solid var(--bdr);'+(strong?'font-weight:800;':'')+'"><span>'+a+'</span><span style="text-align:right;">'+b+'</span><span style="text-align:right;">'+c+'</span></div>'; };
+      var keys = ['dito','globe','smart','other'].filter(function(k){return rp.net[k];});
+      return '<div class="g2"><div class="stat"><div class="slbl">Transactions</div><div class="sval">'+t.n+'</div></div><div class="stat"><div class="slbl">Avg. sale</div><div class="sval">'+money(t.n?r2(t.sales/t.n):0)+'</div></div></div>' +
+        '<div class="card">' + line('Net sales', money(t.sales), 'sky') + line('Cost of goods', money(t.cogs), 'amb') + line('Margin', money(r2(t.sales-t.cogs))) + line('Expenses', money(t.exp), t.exp?'red':'') +
+        (t.lost ? line('Expired data lost', money(t.lost), 'red') : '') +
+        '<div class="rb" style="padding-top:8px;margin-top:4px;border-top:1px solid var(--bdr);"><strong>Profit</strong><strong class="'+(prf<0?'red':'grn')+'" style="font-size:22px;">'+money(prf)+'</strong></div>' +
+        (rp.ext ? '<div class="xxs mut">Includes '+money(rp.ext)+' extension fees</div>' : '') + '</div>' +
+        (keys.length ? '<div class="card xs">' + '<div style="display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:6px;padding-bottom:6px;" class="mut"><span>Network</span><span style="text-align:right;">Sales</span><span style="text-align:right;">Profit</span></div>' +
+          keys.map(function(k){ return cols(NETN[k], money(rp.net[k].sales), money(profitOf(rp.net[k]))); }).join('') + cols('TOTAL', money(t.sales), money(prf), true) +
+          (t.exp ? '<div class="xxs mut">Total profit is after expenses</div>' : '') + '</div>' : '') +
+        '<div class="g2"><button class="btn bt-gho" data-act="m-entry" data-k="other_sale">+ Other sale</button><button class="btn bt-gho" data-act="m-entry" data-k="expense">+ Expense</button></div>';
+    }
+
+    function dayList(rp) {
+      var keys = Object.keys(rp.day).sort().reverse();
+      if (ui.salesPer==='today' || ui.salesPer==='yesterday' || !keys.length) return '';
+      return drawer('dayOpen', 'Profit by day', keys.length+(keys.length===1?' day':' days')+' ·') + (!ui.dayOpen ? '' : '<div class="card xs">' + keys.map(function(k){
+        var d = rp.day[k], p = profitOf(d);
+        return '<div class="rb" style="padding:6px 0;border-bottom:1px solid var(--bdr);"><span>'+esc(new Date(parseLocalDay(k,false)).toLocaleDateString('en-PH',{weekday:'short',month:'short',day:'numeric',year:'numeric'}))+'<div class="xxs mut">Sales '+money(d.sales)+' · '+d.n+' sold</div></span><strong class="'+(p<0?'red':'grn')+'">'+money(p)+'</strong></div>';
+      }).join('') + '</div>');
+    }
+
     var state = seedState();
-    function save() { state.sims.forEach(ensureOpen); safeSet(KEY, JSON.stringify(state)); }
+    function save() { stampUnits(); state.sims.forEach(ensureOpen); safeSet(KEY, JSON.stringify(state)); }
     function applyTheme() {
       var dl = state.cfg && state.cfg.theme === 'daylight';
       document.documentElement.setAttribute('data-theme', dl ? 'daylight' : 'midnight');
@@ -402,7 +461,7 @@
     }
 
     var defTo = toDateInp(Date.now()), defFrom = toDateInp(Date.now() - 29*86400000);
-    var ui = { tab:'action', slQ:'', sSort:'open', gFlt:'all', simQ:'', smSeg:'smart', salesNet:'all', salesPer:'all', salesFrom:defFrom, salesTo:defTo, tier:'t10', edTier:'t10', buyMode:'buyer', syncMode:'match', gBatch:[], smMode:'gb10', smBatch:[], pnlOpen:false, txOpen:false, alOpen:'', dtRate:'10', slType:'all', openSim:{}, simType:'all', ldChip:'20' };
+    var ui = { tab:'action', slQ:'', sSort:'open', gFlt:'all', simQ:'', smSeg:'smart', salesNet:'all', salesPer:'today', dayOpen:false, salesFrom:defFrom, salesTo:defTo, tier:'t10', edTier:'t10', buyMode:'buyer', syncMode:'match', gBatch:[], smMode:'gb10', smBatch:[], pnlOpen:false, txOpen:false, alOpen:'', dtRate:'10', slType:'all', openSim:{}, simType:'all', ldChip:'20' };
 
     function promoDead(s) { return !!s.promoExpiresAt && s.promoExpiresAt <= Date.now(); }
     function simOpen(s) { return (s.active && !promoDead(s)) ? Math.max(0, GLOBE_MAX_SLOTS - s.buyers.length) : 0; }
@@ -855,8 +914,12 @@
       var cutStart = 0, cutEnd = Infinity;
       if (ui.salesPer==='today') {
         var d = new Date(); d.setHours(0,0,0,0); cutStart = d.getTime();
+      } else if (ui.salesPer==='yesterday') {
+        var y = new Date(); y.setHours(0,0,0,0); cutEnd = y.getTime()-1; y.setDate(y.getDate()-1); cutStart = y.getTime();
       } else if (ui.salesPer==='7d') {
-        cutStart = Date.now() - 7*86400000;
+        var w = new Date(); w.setHours(0,0,0,0); w.setDate(w.getDate()-6); cutStart = w.getTime();
+      } else if (ui.salesPer==='month') {
+        var mo = new Date(); cutStart = new Date(mo.getFullYear(), mo.getMonth(), 1).getTime();
       } else if (ui.salesPer==='custom') {
         var fs = parseLocalDay(ui.salesFrom, false), ts = parseLocalDay(ui.salesTo, true);
         if (fs!=null && ts!=null && fs > ts) {
@@ -920,12 +983,15 @@
         if (x.kind==='sm_data'||x.kind==='smart_data') sold=r2(sold+(x.mb?x.mb/1000:x.gb));
       });
       var used=r2(use.globe+use.smart), exp=r2(lost.globe+lost.smart), off=r2(bon-used-exp), gOut=r2(use.globe+lost.globe), sOut=r2(use.smart+lost.smart);
-      ui.recap=['📊 SurfTrack Recap',
-        ({all:'All Networks',globe:'Globe',smart:'Smart',dito:'DITO'})[ui.salesNet]+' · '+(ui.salesPer==='all'?'All Time':ui.salesPer==='today'?'Today':ui.salesPer==='7d'?'Last 7 Days':ui.salesFrom+' to '+ui.salesTo),
-        '', 'Revenue: '+php(rev,true), 'COGS: '+php(cogs,true), 'Net Profit: '+(netTot>=0?'+':'-')+php(Math.abs(netTot),true), 'Restock Spend: '+php(restock,true), 'GB Sold: '+fGb(sold),
-        'Bonus: '+fGb(bon)+' vs Personal: '+fGb(used)+' + Expired: '+fGb(exp)+' = '+(off>=0?'+':'-')+fGb(Math.abs(off))].join('\n');
+      var rp = report(list), t = rp.tot;
+      var perName = ({today:'Today, '+toDateInp(Date.now()), yesterday:'Yesterday, '+toDateInp(cutStart), '7d':'Last 7 Days', month:'This Month', all:'All Time'})[ui.salesPer] || ui.salesFrom+' to '+ui.salesTo;
+      ui.recap=['📊 SurfTrack Recap', ({all:'All Networks',globe:'Globe',smart:'Smart',dito:'DITO'})[ui.salesNet]+' · '+perName, '',
+        'Transactions: '+t.n, 'Net Sales: '+money(t.sales), 'Cost of Goods: '+money(t.cogs), 'Margin: '+money(r2(t.sales-t.cogs)), 'Expenses: '+money(t.exp)]
+        .concat(t.lost?['Expired Data Lost: '+money(t.lost)]:[], ['Profit: '+money(profitOf(t)), ''],
+          ['dito','globe','smart','other'].filter(function(k){return rp.net[k];}).map(function(k){ return NETN[k]+': '+money(rp.net[k].sales)+' sales, '+money(profitOf(rp.net[k]))+' profit'; }),
+          ['', 'Restock Spend: '+money(restock), 'GB Sold: '+fGb(sold)]).join('\n');
       var rate=(gOut+sOut)>0 ? (gOut*8+sOut*9)/(gOut+sOut) : 8;
-      var bucket = ui.salesNet==='dito' ? '' : '<div class="card"><div class="rb"><strong class="xs">👤 Consumption vs Bonus</strong><span class="bdg '+(off>=0?'b-grn':'b-amb')+'">'+(off>=0?'Bonus Surplus +'+fGb(off):'Loss −'+fGb(-off)+' (~'+php(-off*rate,true)+')')+'</span></div><div class="xxs mut" style="margin-top:5px;">Personal '+fGb(used)+' · Expired/Forfeited '+fGb(exp)+' · 🎁 Bonus '+fGb(bon)+'</div><div class="xs" style="margin-top:5px;">'+(netTot>=0?'<span class="grn">Free Internet: eff. personal cost ₱0 (+'+php(netTot,true)+' ahead)</span>':'<span class="amb">Eff. Personal Cost: '+php(-netTot,true)+' to break even</span>')+'</div></div>';
+      var bucket = ui.salesNet==='dito' ? '' : '<div class="card"><div class="rb"><strong class="xs">👤 Consumption vs Bonus</strong><span class="bdg '+(off>=0?'b-grn':'b-amb')+'">'+(off>=0?'Bonus Surplus +'+fGb(off):'Loss −'+fGb(-off)+' (~'+php(-off*rate,true)+')')+'</span></div><div class="xxs mut" style="margin-top:5px;">Personal '+fGb(used)+' · Expired/Forfeited '+fGb(exp)+' · 🎁 Bonus '+fGb(bon)+'</div><div class="xs" style="margin-top:5px;">'+(netTot>=0?'<span class="grn">Cash view: personal internet is free (+'+php(netTot,true)+' ahead)</span>':'<span class="amb">Cash view: '+php(-netTot,true)+' to break even</span>')+'</div></div>';
       var pct = clampPct(state.cfg.pasaPct);
       var pasaCtl = (ui.salesNet==='all'||ui.salesNet==='smart') ? '<div class="row wrap" style="margin-top:7px;"><span class="xxs mut">Pasaload sell discount %</span><input id="pasaPct" type="number" inputmode="decimal" min="0" max="50" step="any" class="inpsm" style="width:58px;" value="'+pct+'" />' +
         [8,10,12].map(function(v){return '<button type="button" class="cbtn '+(pct===v?'on':'')+'" data-act="pasapct" data-v="'+v+'">'+v+'%</button>';}).join('')+'</div>' : '';
@@ -935,17 +1001,18 @@
         return '<button class="pbox" data-act="m-gpnl" data-s="'+esc(s.id)+'"><div class="rb" style="width:100%;"><strong>🌐 '+esc(s.name)+'</strong><span class="bdg '+(p.def?'b-amb':'b-grn')+'">'+(p.def?'🟠 Need '+php(p.need,true):'🟢 +'+php(p.net,true))+'</span></div><div class="xxs mut">Rolling Cycle '+php(p.rev)+' / '+php(p.cost,true)+' · All-Time '+(p.aNet>=0?'+':'')+php(p.aNet,true)+' · 🎁 +'+fGb(s.bonusGb)+'</div></button>';
       }).join('')) : '';
       return '<div class="pbar">'+[['all','All'],['globe','🌐 Globe'],['smart','🟩 Smart'],['dito','🟥 DITO']].map(function(n){return '<button class="pill '+(ui.salesNet===n[0]?'on':'')+'" data-act="snet" data-v="'+n[0]+'">'+n[1]+'</button>';}).join('')+'</div>' +
-        '<div class="pbar">'+[['all','All Time'],['today','Today'],['7d','Last 7 Days'],['custom','📅 Custom']].map(function(p){return '<button class="pill '+(ui.salesPer===p[0]?'on':'')+'" data-act="sper" data-v="'+p[0]+'">'+p[1]+'</button>';}).join('')+'</div>' +
+        '<div class="pbar">'+[['today','Today'],['yesterday','Yesterday'],['7d','7 Days'],['month','This Month'],['custom','📅 Custom'],['all','All Time']].map(function(p){return '<button class="pill '+(ui.salesPer===p[0]?'on':'')+'" data-act="sper" data-v="'+p[0]+'">'+p[1]+'</button>';}).join('')+'</div>' +
         customBar +
-        '<div class="row" style="justify-content:flex-end;"><button class="btn bsm bt-gho" data-act="recap">📋 Copy Recap</button></div>' +
-        '<div class="g2"><div class="stat"><div class="slbl">Cash Revenue</div><div class="sval grn">'+php(rev,true)+'</div></div><div class="stat"><div class="slbl">Cost of Goods (COGS)</div><div class="sval amb">'+php(cogs,true)+'</div></div><div class="stat"><div class="slbl">Net Cash Profit</div><div class="sval '+(netTot>=0?'sky':'amb')+'">'+(netTot>=0?'+':'')+php(netTot,true)+'</div></div><div class="stat"><div class="slbl">Ext (+₱3/d) &amp; Bonus</div><div class="sval grn">+'+php(extP)+' · 🎁 '+fGb(bonusDisp)+'</div></div></div>' +
+        reportCard(rp) +
+        '<button class="btn bt-gho" data-act="recap">📋 Copy Recap</button>' +
+        dayList(rp) +
         bucket + potCard +
         (h && ui.salesNet!=='globe' && ui.salesNet!=='dito' ? '<div class="card rb"><div class="xs"><strong>⚡ Smart Hub 599 Cycle</strong><div class="xxs mut">Sales '+php(hp.rev)+' / Cost '+php(hp.cost,true)+(hp.def?' · Deficit counted as 👤 Personal':'')+'</div></div><span class="bdg '+(smCycleNet>=0?'b-grn':'b-pur')+'">'+(smCycleNet>=0?'+'+php(smCycleNet,true):'👤 '+php(smCycleNet,true)+' Personal')+'</span></div>' : '') +
         simPnlCards +
         drawer('txOpen', 'Transactions ('+list.length+')', '') + (!ui.txOpen ? '' : !list.length ? '<div class="emp">No transactions in this filter.</div>' : list.slice().sort(function(a,b){return b.date-a.date;}).slice(0,60).map(function(x){
-          var ic = x.net==='smart'?'🟩':x.net==='dito'?'🟥':'🌐', isPers = x.kind==='forfeit'||x.kind==='personal'||x.kind==='sm_personal'||x.kind==='sm_cycle_personal';
+          var ic = x.net==='smart'?'🟩':x.net==='dito'?'🟥':x.net==='other'?'🧺':'🌐', isPers = x.kind==='forfeit'||x.kind==='personal'||x.kind==='sm_personal'||x.kind==='sm_cycle_personal';
           var am = x.kind==='bonus' ? '🎁 +'+fGb(x.gb) : isPers ? ('👤 '+(x.mb?fGb(mbToGb(x.mb)):fGb(x.gb))+' (₱0)') : (x.amount>0?'+'+php(x.amount,true):'-'+php(x.cost,true));
-          return '<div class="card rb" style="padding:9px 11px;"><div class="xs"><strong>'+ic+' '+esc(x.simName)+'</strong>'+(x.buyer?' · '+esc(x.buyer):'')+'<div class="xxs mut">'+esc(x.kind)+' · '+(x.mb?fGb(x.kind==='sm_data'||x.kind==='smart_data'?x.mb/1000:mbToGb(x.mb))+' ('+fMb(x.mb)+')':x.gb?fGb(x.gb):php(x.loadAmt,true))+' · '+esc(fDt(x.date))+'</div></div><div class="row"><strong class="'+(x.kind==='bonus'||isPers?'pur':x.amount>0?'grn':'amb')+'">'+am+'</strong><button class="btn bsm bt-gho" data-act="del-led" data-id="'+esc(x.id)+'">✕</button></div></div>';
+          return '<div class="card rb" style="padding:9px 11px;"><div class="xs"><strong>'+ic+' '+esc(x.simName)+'</strong>'+(x.buyer?' · '+esc(x.buyer):'')+'<div class="xxs mut">'+esc(x.kind)+' · '+(x.mb?fGb(x.kind==='sm_data'||x.kind==='smart_data'?x.mb/1000:mbToGb(x.mb))+' ('+fMb(x.mb)+')':x.gb?fGb(x.gb):x.net==='other'?(x.kind==='expense'?'cash out':'sale'):php(x.loadAmt,true))+' · '+esc(fDt(x.date))+'</div></div><div class="row"><strong class="'+(x.kind==='bonus'||isPers?'pur':x.amount>0?'grn':'amb')+'">'+am+'</strong><button class="btn bsm bt-gho" data-act="del-led" data-id="'+esc(x.id)+'">✕</button></div></div>';
         }).join(''));
     }
 
@@ -1241,6 +1308,15 @@
       if ((a==='del-led'||a==='del-gsim') && !b.dataset.arm) { var lbl=b.textContent; b.dataset.arm='1'; b.textContent='Delete?'; b.classList.add('bt-red'); setTimeout(function(){ delete b.dataset.arm; b.textContent=lbl; b.classList.remove('bt-red'); }, 3000); return; }
       if (b.dataset.yr) setTimeout(function(){ var el=document.getElementById('ldExp'); if (!el) return; var d=new Date(); d.setFullYear(d.getFullYear()+1); el.value=el.type==='date'?toDateInp(d.getTime()):toInp(d.getTime()); }, 0);
       if (a==='close') closeM();
+      else if (a==='m-entry') {
+        var ek = b.dataset.k, isE = ek==='expense';
+        openM(isE?'+ Expense':'+ Other Sale', isE?'Money spent that is not stock or load':'Anything you sell outside Globe, Smart and DITO',
+          '<form id="fEntry" data-k="'+ek+'" class="col"><div><label class="lbl">'+(isE?'What was it for?':'Item')+'</label><input id="enNote" class="inp" required placeholder="'+(isE?'e.g. Transport':'e.g. Shopee')+'" /></div>' +
+          '<div class="'+(isE?'col':'g2')+'">' + (isE?'':'<div><label class="lbl">Sold for (₱)</label><input id="enAmt" type="number" inputmode="decimal" min="0" step="any" required class="inp" /></div>') +
+          '<div><label class="lbl">'+(isE?'Amount (₱)':'Your cost (₱)')+'</label><input id="enCost" type="number" inputmode="decimal" min="0" step="any" '+(isE?'required':'')+' class="inp" placeholder="0" /></div></div>' +
+          '<div><label class="lbl">Date &amp; Time</label><input id="enDt" type="datetime-local" required class="inp" value="'+toInp(Date.now())+'" /></div>' +
+          '<button type="submit" class="btn bt-sky blg">Save</button></form>');
+      }
       else if (a==='algrp') { ui.alOpen = ui.alOpen===b.dataset.k ? '' : b.dataset.k; render(); }
       else if (a==='drawer') { ui[b.dataset.k]=!ui[b.dataset.k]; render(); }
       else if (a==='pasapct') { state.cfg.pasaPct=clampPct(b.dataset.v); save(); render(); }
@@ -1738,6 +1814,13 @@
     // Form Submit Handlers
     document.addEventListener('submit', function (e) {
       e.preventDefault(); var f = e.target, id = f.id, now = Date.now();
+      if (id==='fEntry') {
+        var kind = f.dataset.k, amt = kind==='expense' ? 0 : Math.max(0, r2(document.getElementById('enAmt').value)), cst = Math.max(0, r2(document.getElementById('enCost').value));
+        var label = document.getElementById('enNote').value.trim();
+        state.ledger.push({ id:uid(), net:'other', kind:kind, simName:kind==='expense'?'Expense':'Other sale', buyer:label, amount:amt, cost:cst, profit:r2(amt-cst), date:ms(document.getElementById('enDt').value)||now });
+        save(); closeM(); render(); toast('Saved '+label);
+        return;
+      }
       if (id==='fExp') {
         var net = f.dataset.net, fld = f.dataset.f, obj = net==='smart' ? state.smart.find(function(x){return x.id===f.dataset.id;}) : state.sims.find(function(x){return x.id===f.dataset.id;});
         if (!obj) return;
