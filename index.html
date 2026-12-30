@@ -364,7 +364,8 @@
           personalMb:Math.max(0, Math.round(Number(sm.personalMb)||0)), cyclePersonalMb:Math.max(0, Math.round(Number(sm.cyclePersonalMb!=null?sm.cyclePersonalMb:sm.personalMb)||0)),
           load:ld, loadCashCost:lcc, lastDisc:Math.min(90, Math.max(0, r2(disc))),
           exp:ms(sm.exp!=null?sm.exp:sm.promoExpiresAt), loadExpiry:ms(sm.loadExpiry!=null?sm.loadExpiry:sm.loadExp),
-          cycStart:ms(sm.cycStart!=null?sm.cycStart:sm.cycleStart)||0, cycCost:Math.max(0, r2(sm.cycCost!=null?sm.cycCost:sm.cycleCost))
+          cycStart:ms(sm.cycStart!=null?sm.cycStart:sm.cycleStart)||0, cycCost:Math.max(0, r2(sm.cycCost!=null?sm.cycCost:sm.cycleCost)),
+          planCost:Math.max(0, r2(sm.planCost!=null?sm.planCost:(sm.cycCost!=null?sm.cycCost:sm.cycleCost)))
         };
       }) : demoSmart();
       if (!smart.some(function(x){return x.role==='data';}) && smart.length) smart[0].role = 'data';
@@ -386,6 +387,7 @@
         ledger.forEach(function(x){ if (x.kind==='personal' && x.slotId===f.slot) { var t=Math.min(x.gb,left); x.gb=r2(x.gb-t); left=r2(left-t); } }); });
       (raw.ledger||[]).forEach(function(o){ if (o && o.poolGb!=null) ledger.forEach(function(x){ if (x.id===String(o.id)) { x.poolGb=o.poolGb; x.poolCost=o.poolCost; } }); });
       (raw.ledger||[]).forEach(function(o){ if (o && o.unit!=null) ledger.forEach(function(x){ if (x.id===String(o.id)) x.unit=Number(o.unit)||0; }); });
+      (raw.ledger||[]).forEach(function(o){ if (o && o.fresh) ledger.forEach(function(x){ if (x.id===String(o.id)) x.fresh=true; }); });
       return {
         retired:Array.isArray(raw.retired)?raw.retired:[], backupAt:ms(raw.backupAt||raw.lastBackupAt), bonusGbReclaimed:Math.max(r2(raw.bonusGbReclaimed), totB, ledB),
         cfg:{ theme:theme, personalPhone:myPh, pasaPct:clampPct(rc.pasaPct), ditoCost:Math.max(0,r2(dCost)), ditoStock:Math.max(0,r2(rc.ditoStock)), ditoCashCost:Math.max(0,r2(rc.ditoCashCost!=null?rc.ditoCashCost:(Number(rc.ditoStock)||0)*dCost)) },
@@ -404,17 +406,55 @@
       var c = GCFG[sim&&sim.type]||GCFG.regular;
       return c.cost*(1-(Number(sim&&sim.lastDisc)||0)/100)/c.gb;
     }
-    function stampUnits() { state.ledger.forEach(function(x){ if (x.net==='globe' && x.unit==null && (x.kind==='sale'||x.kind==='topup'||x.kind==='forfeit')) x.unit = globeUnit(x); }); }
+    function stampUnits() { state.ledger.forEach(function(x){ if (x.net==='globe' && x.unit==null && (x.kind==='sale'||x.kind==='topup'||x.kind==='forfeit'||x.kind==='personal')) x.unit = globeUnit(x); }); }
     function goodsCost(x) { return x.net==='globe' ? r2((x.gb||0)*(x.unit!=null?x.unit:globeUnit(x))) : r2(x.cost); }
 
+    // Bonus GB covers personal use (and expired data) on the same Globe SIM, oldest first. A fresh cycle clears it
+    function bonusCover() {
+      var bank = {}, cov = {};
+      state.ledger.map(function(x,i){return {x:x,i:i};}).sort(function(a,b){return (a.x.date-b.x.date)||(a.i-b.i);}).forEach(function(o){
+        var x = o.x; if (x.net!=='globe') return;
+        var k = x.simId||x.simName;
+        if (x.kind==='bonus') bank[k] = r2((bank[k]||0)+x.gb);
+        else if (x.kind==='personal'||x.kind==='forfeit') {
+          var c = Math.min(bank[k]||0, x.gb||0); cov[x.id] = c; bank[k] = x.kind==='forfeit' ? 0 : r2((bank[k]||0)-c);
+        }
+        else if (x.kind==='renew' && x.fresh) bank[k] = 0;
+      });
+      return cov;
+    }
+    function paidCost(x, cov) { return x.net==='globe' ? r2(Math.max(0,(x.gb||0)-(cov[x.id]||0))*(x.unit!=null?x.unit:globeUnit(x))) : r2(x.cost); }
+
+    function myNet(list) {
+      var cov = bonusCover(), g = { gb:0, cov:0, cost:0 }, sm = { gb:0, cov:0, cost:0 };
+      list.forEach(function(x){
+        if (x.net==='globe' && x.kind==='personal') { g.gb = r2(g.gb+x.gb); g.cov = r2(g.cov+(cov[x.id]||0)); g.cost = r2(g.cost+paidCost(x,cov)); }
+        else if (x.net==='smart' && x.kind==='sm_personal') {
+          var h = state.smart.find(function(y){return y.id===x.simId;}) || hubSim();
+          sm.gb = r2(sm.gb+(x.mb?mbToGb(x.mb):x.gb)); sm.cost = r2(sm.cost+(x.cost||smMbShare(h,x.mb)));
+        }
+      });
+      return { g:g, s:sm, tot:{ gb:r2(g.gb+sm.gb), cov:g.cov, cost:r2(g.cost+sm.cost) } };
+    }
+
+    function myNetCard(m, biz, when) {
+      var grid = 'display:grid;grid-template-columns:1.1fr .9fr 1fr .9fr;gap:6px;padding:6px 0;';
+      var row = function(lbl, v, showCov, bold) { return '<div style="'+grid+'border-top:1px solid var(--bdr);'+(bold?'font-weight:800;':'')+'"><span>'+lbl+'</span><span style="text-align:right;">'+fGb(v.gb)+'</span><span style="text-align:right;" class="pur">'+(showCov&&v.cov>0?fGb(v.cov):'-')+'</span><span style="text-align:right;">'+money(v.cost)+'</span></div>'; };
+      var left = r2(biz - m.tot.cost);
+      return '<div class="card xs"><strong>👤 My Internet · '+esc(when)+'</strong><div style="'+grid+'" class="mut xxs"><span></span><span style="text-align:right;">Used</span><span style="text-align:right;">Bonus covered</span><span style="text-align:right;">Cost</span></div>' +
+        row('🌐 Globe', m.g, true) + row('🟩 Smart', m.s, false) + row('Total', m.tot, true, true) +
+        '<div style="border-top:1px solid var(--bdr);margin-top:6px;padding-top:6px;"><div class="rb" style="padding:3px 0;"><span class="mut">Business profit</span><strong>'+money(biz)+'</strong></div><div class="rb" style="padding:3px 0;"><span class="mut">Less my internet</span><strong class="amb">'+money(-m.tot.cost)+'</strong></div><div class="rb" style="padding:3px 0;"><strong>What\'s left</strong><strong class="'+(left<0?'red':'grn')+'" style="font-size:18px;">'+money(left)+'</strong></div></div></div>';
+    }
+
     function report(list) {
+      var cov = bonusCover();
       var blank = function(){ return { sales:0, cogs:0, exp:0, lost:0, n:0 }; };
       var tot = blank(), net = {}, day = {}, ext = 0;
       list.forEach(function(x){
         var f = {};
         if (SALE_KINDS.indexOf(x.kind)>=0) { f.sales = x.amount; f.cogs = goodsCost(x); f.n = 1; ext = r2(ext+(x.extFee||0)); }
         else if (x.kind==='expense' || x.kind==='sm_pull') f.exp = x.cost;
-        else if (x.kind==='forfeit') f.lost = goodsCost(x);
+        else if (x.kind==='forfeit') f.lost = paidCost(x, cov);
         else return;
         var k = toDateInp(x.date), targets = [tot, day[k]||(day[k]=blank())];
         if (x.kind!=='expense') targets.push(net[x.net]||(net[x.net]=blank()));
@@ -467,7 +507,7 @@
     function simOpen(s) { return (s.active && !promoDead(s)) ? Math.max(0, GLOBE_MAX_SLOTS - s.buyers.length) : 0; }
     function simReserved(s) { return r2(s.buyers.reduce(function(a,b){return b.personal?a:a+Math.max(0,(Number(b.gb)||0)-(Number(b.usedGb)||0));},0)); }
     function hubSim() { return state.smart.find(function(s){return s.role==='data';}) || state.smart[0]; }
-    function smMbShare(h, mb) { var base = h && h.cycCost > 0 ? h.cycCost : 599*(1 - avgDisc(h?h.load:0, h?h.loadCashCost:0)/100 || 0.8); return r2((Number(mb)||0) * (base / 73728)); }
+    function smMbShare(h, mb) { var base = h && (h.planCost||h.cycCost) > 0 ? (h.planCost||h.cycCost) : 599*(1 - avgDisc(h?h.load:0, h?h.loadCashCost:0)/100 || 0.8); return r2((Number(mb)||0) * (base / 73728)); }
     function smFeeCost(h, fee) { var b = simBal(h); return r2((Number(fee)||0) * (b > 0 ? (h.loadCashCost / b) : 0.8)); }
     function ditoTodayCnt() { var d = new Date(); d.setHours(0,0,0,0); var t0 = d.getTime(); return state.ledger.filter(function(x){return x.net==='dito'&&x.kind==='dito_sale'&&x.date>=t0;}).length; }
 
@@ -808,7 +848,9 @@
     }
 
     function vSlots() {
-      var q = ui.slQ.trim().toLowerCase(), now = Date.now(), totO = 0, totP = 0;
+      var q = ui.slQ.trim().toLowerCase(), now = Date.now(), totO = 0, totP = 0, live = 0, mineS = 0;
+      state.sims.forEach(function(s){ if (s.active && !promoDead(s)) { live++; mineS += s.buyers.filter(function(b){return b.personal;}).length; } });
+      var usable = live*GLOBE_MAX_SLOTS - mineS;
       state.sims.forEach(function(s){ totO += simOpen(s); if (s.active && !promoDead(s)) totP = r2(totP+s.gbBalance); });
       var list = state.sims.filter(function(s){return (s.active||s.buyers.length>0) && (ui.slType==='all'||s.type===ui.slType);}).map(function(s){return {s:s,op:simOpen(s),p:gPnl(s)};}).filter(function(x){
         return !q || x.s.name.toLowerCase().indexOf(q)>=0 || x.s.number.indexOf(q)>=0 || x.s.buyers.some(function(b){return b.number.toLowerCase().indexOf(q)>=0;});
@@ -819,7 +861,7 @@
         if (ui.sSort==='deficit') return (a.p.def===b.p.def ? b.p.need-a.p.need : (a.p.def?-1:1));
         return b.s.gbBalance-a.s.gbBalance;
       });
-      return '<div class="g3"><div class="stat"><div class="slbl">Open (3/SIM)</div><div class="sval sky">'+totO+'</div></div><div class="stat"><div class="slbl">Free Pool</div><div class="sval grn">'+fGb(totP)+'</div></div><div class="stat"><div class="slbl">🎁 Bonus GB</div><div class="sval pur">+'+fGb(state.bonusGbReclaimed)+'</div></div></div>' +
+      return '<div class="g3"><div class="stat"><div class="slbl">Open Slots</div><div class="sval sky">'+totO+'<span class="mut" style="font-size:13px;"> / '+usable+'</span></div><div class="xxs mut">'+live+(live===1?' SIM':' SIMs')+(mineS?' · '+mineS+' mine':'')+'</div></div><div class="stat"><div class="slbl">Free Pool</div><div class="sval grn">'+fGb(totP)+'</div></div><div class="stat"><div class="slbl">🎁 Bonus GB</div><div class="sval pur">+'+fGb(state.bonusGbReclaimed)+'</div></div></div>' +
         '<input id="slSearch" type="search" class="inp" placeholder="🔍 Search buyer, personal slot or SIM..." value="'+esc(ui.slQ)+'" />' +
         '<div class="pbar">'+[['open','Open Slots'],['exp','⏳ Expiring Soonest'],['deficit','🟠 Deficit First'],['gb','Most GB']].map(function(x){return '<button class="pill '+(ui.sSort===x[0]?'on':'')+'" data-act="ssort" data-v="'+x[0]+'">'+x[1]+'</button>';}).join('')+'</div>' + typePills('slType') +
         (!list.length ? '<div class="emp">No active Globe SIMs match. Change the filter or add one in the SIMs tab.</div>' : list.map(function(x){
@@ -984,14 +1026,17 @@
       });
       var used=r2(use.globe+use.smart), exp=r2(lost.globe+lost.smart), off=r2(bon-used-exp), gOut=r2(use.globe+lost.globe), sOut=r2(use.smart+lost.smart);
       var rp = report(list), t = rp.tot;
+      var perList = state.ledger.filter(function(x){return x.date>=cutStart && x.date<=cutEnd;});
+      var mine = myNet(perList), bizAll = profitOf(report(perList).tot);
       var perName = ({today:'Today, '+toDateInp(Date.now()), yesterday:'Yesterday, '+toDateInp(cutStart), '7d':'Last 7 Days', month:'This Month', all:'All Time'})[ui.salesPer] || ui.salesFrom+' to '+ui.salesTo;
       ui.recap=['📊 SurfTrack Recap', ({all:'All Networks',globe:'Globe',smart:'Smart',dito:'DITO'})[ui.salesNet]+' · '+perName, '',
         'Transactions: '+t.n, 'Net Sales: '+money(t.sales), 'Cost of Goods: '+money(t.cogs), 'Margin: '+money(r2(t.sales-t.cogs)), 'Expenses: '+money(t.exp)]
         .concat(t.lost?['Expired Data Lost: '+money(t.lost)]:[], ['Profit: '+money(profitOf(t)), ''],
           ['dito','globe','smart','other'].filter(function(k){return rp.net[k];}).map(function(k){ return NETN[k]+': '+money(rp.net[k].sales)+' sales, '+money(profitOf(rp.net[k]))+' profit'; }),
-          ['', 'Restock Spend: '+money(restock), 'GB Sold: '+fGb(sold)]).join('\n');
+          ['', 'Restock Spend: '+money(restock), 'GB Sold: '+fGb(sold), '',
+          'My Internet (all networks)', '🌐 Globe: '+fGb(mine.g.gb)+' ('+fGb(mine.g.cov)+' bonus) '+money(mine.g.cost), '🟩 Smart: '+fGb(mine.s.gb)+' '+money(mine.s.cost), 'Total: '+fGb(mine.tot.gb)+' '+money(mine.tot.cost),
+          'Left after my internet: '+money(r2(bizAll-mine.tot.cost))]).join('\n');
       var rate=(gOut+sOut)>0 ? (gOut*8+sOut*9)/(gOut+sOut) : 8;
-      var bucket = ui.salesNet==='dito' ? '' : '<div class="card"><div class="rb"><strong class="xs">👤 Consumption vs Bonus</strong><span class="bdg '+(off>=0?'b-grn':'b-amb')+'">'+(off>=0?'Bonus Surplus +'+fGb(off):'Loss −'+fGb(-off)+' (~'+php(-off*rate,true)+')')+'</span></div><div class="xxs mut" style="margin-top:5px;">Personal '+fGb(used)+' · Expired/Forfeited '+fGb(exp)+' · 🎁 Bonus '+fGb(bon)+'</div><div class="xs" style="margin-top:5px;">'+(netTot>=0?'<span class="grn">Cash view: personal internet is free (+'+php(netTot,true)+' ahead)</span>':'<span class="amb">Cash view: '+php(-netTot,true)+' to break even</span>')+'</div></div>';
       var pct = clampPct(state.cfg.pasaPct);
       var pasaCtl = (ui.salesNet==='all'||ui.salesNet==='smart') ? '<div class="row wrap" style="margin-top:7px;"><span class="xxs mut">Pasaload sell discount %</span><input id="pasaPct" type="number" inputmode="decimal" min="0" max="50" step="any" class="inpsm" style="width:58px;" value="'+pct+'" />' +
         [8,10,12].map(function(v){return '<button type="button" class="cbtn '+(pct===v?'on':'')+'" data-act="pasapct" data-v="'+v+'">'+v+'%</button>';}).join('')+'</div>' : '';
@@ -1003,11 +1048,11 @@
       return '<div class="pbar">'+[['all','All'],['globe','🌐 Globe'],['smart','🟩 Smart'],['dito','🟥 DITO']].map(function(n){return '<button class="pill '+(ui.salesNet===n[0]?'on':'')+'" data-act="snet" data-v="'+n[0]+'">'+n[1]+'</button>';}).join('')+'</div>' +
         '<div class="pbar">'+[['today','Today'],['yesterday','Yesterday'],['7d','7 Days'],['month','This Month'],['custom','📅 Custom'],['all','All Time']].map(function(p){return '<button class="pill '+(ui.salesPer===p[0]?'on':'')+'" data-act="sper" data-v="'+p[0]+'">'+p[1]+'</button>';}).join('')+'</div>' +
         customBar +
-        reportCard(rp) +
+        reportCard(rp) + myNetCard(mine, bizAll, perName) +
         '<button class="btn bt-gho" data-act="recap">📋 Copy Recap</button>' +
         dayList(rp) +
-        bucket + potCard +
-        (h && ui.salesNet!=='globe' && ui.salesNet!=='dito' ? '<div class="card rb"><div class="xs"><strong>⚡ Smart Hub 599 Cycle</strong><div class="xxs mut">Sales '+php(hp.rev)+' / Cost '+php(hp.cost,true)+(hp.def?' · Deficit counted as 👤 Personal':'')+'</div></div><span class="bdg '+(smCycleNet>=0?'b-grn':'b-pur')+'">'+(smCycleNet>=0?'+'+php(smCycleNet,true):'👤 '+php(smCycleNet,true)+' Personal')+'</span></div>' : '') +
+        potCard +
+        (h && ui.salesNet!=='globe' && ui.salesNet!=='dito' ? '<div class="card rb"><div class="xs"><strong>⚡ Smart Hub 599 Cycle</strong><div class="xxs mut">Sales '+php(hp.rev)+' / Cost '+php(hp.cost,true)+(hp.def?' · Deficit carries to the next cycle':'')+'</div><button class="btn bsm bt-gho" data-act="hub-reset" style="margin-top:5px;">Reset cycle</button></div><span class="bdg '+(smCycleNet>=0?'b-grn':'b-pur')+'">'+(smCycleNet>=0?'+'+php(smCycleNet,true):'🟠 Need '+php(-smCycleNet,true))+'</span></div>' : '') +
         simPnlCards +
         drawer('txOpen', 'Transactions ('+list.length+')', '') + (!ui.txOpen ? '' : !list.length ? '<div class="emp">No transactions in this filter.</div>' : list.slice().sort(function(a,b){return b.date-a.date;}).slice(0,60).map(function(x){
           var ic = x.net==='smart'?'🟩':x.net==='dito'?'🟥':x.net==='other'?'🧺':'🌐', isPers = x.kind==='forfeit'||x.kind==='personal'||x.kind==='sm_personal'||x.kind==='sm_cycle_personal';
@@ -1159,6 +1204,17 @@
       }
     }
 
+    function hubExpired(h) { return !!h.exp && h.exp <= Date.now(); }
+    // Start a new Hub P&L cycle. Data left on an expired promo is logged as lost
+    function resetHubCycle(h, why) {
+      if (!h.planCost) h.planCost = h.cycCost;
+      if (hubExpired(h) && h.mb > 0) {
+        state.ledger.push({ id:uid(), net:'smart', kind:'forfeit', simId:h.id, simName:h.name, buyer:why, gb:mbToGb(h.mb), mb:h.mb, amount:0, cost:smMbShare(h,h.mb), profit:0, date:Date.now() });
+        h.mb = 0;
+      }
+      h.cycStart = Date.now(); h.cycCost = 0; h.cyclePersonalMb = 0;
+    }
+
     // Smart Hub All Data 599 Insufficient Load Live Guardrail
     function updSmReg() {
       var f = document.getElementById('fSmReg'); if (!f) return;
@@ -1172,7 +1228,10 @@
         actW.classList.remove('hid');
       } else {
         btn.disabled = false; ban.className = 'ban grn';
-        ban.innerHTML = 'Deducts <strong>'+php(rc,true)+'</strong> from Hub Load Pool (Blended Cash Cost: <strong>'+php(estCash,true)+'</strong>)';
+        var p = smHubPnl(rh), fresh = document.getElementById('srFresh').checked;
+        ban.innerHTML = 'Deducts <strong>'+php(rc,true)+'</strong> from Hub Load Pool (Blended Cash Cost: <strong>'+php(estCash,true)+'</strong>)<div style="margin-top:4px;">' + (fresh
+          ? '🔄 <strong>Fresh Cycle:</strong> Sales restart at ₱0, cost at <strong>'+php(estCash,true)+'</strong>'+(hubExpired(rh)&&rh.mb>0?' · <strong>'+fMb(rh.mb)+'</strong> expired data is logged as lost':'')
+          : '♾️ <strong>Rolling Cycle:</strong> Cost <strong>'+php(p.cost,true)+' + '+php(estCash,true)+' = '+php(r2(p.cost+estCash),true)+'</strong> · Sales '+php(p.rev)+' carry over') + '</div>';
         actW.classList.add('hid');
       }
     }
@@ -1616,11 +1675,20 @@
           '<label id="ssPersW" class="chk hid"><span>👤 Count deficit as Personal Consumption</span><input id="ssCntP" type="checkbox" checked /></label><input id="ssNote" class="inp" placeholder="Note for a deficit (optional)" />' +
           '<button type="submit" class="btn bt-sky blg">Save Synced Balance</button></form>');
       }
+      else if (a==='hub-reset') {
+        var hr = hubSim(); if (!hr) return;
+        var hrp = smHubPnl(hr);
+        openM('Reset Smart Hub cycle?', esc(hr.name),
+          '<div class="col"><div class="ban lck">Sales '+php(hrp.rev)+' and cost '+php(hrp.cost,true)+' restart at ₱0.'+(hubExpired(hr)&&hr.mb>0?' '+fMb(hr.mb)+' expired data is logged as lost.':' Your remaining data stays.')+'</div>' +
+          '<div class="g2"><button type="button" class="btn bt-gho" data-act="close">Cancel</button><button type="button" class="btn bt-red" data-act="hub-reset-ok">Reset</button></div></div>');
+      }
+      else if (a==='hub-reset-ok') { var hk = hubSim(); if (!hk) return; resetHubCycle(hk, 'Cycle reset'); save(); closeM(); render(); toast('Started a new Hub cycle'); }
       else if (a==='m-smreg') {
         var rh = state.smart.find(function(x){return x.id===b.dataset.id;})||hubSim(), rhp = smHubPnl(rh);
         openM('Register All Data 599', '72×1,024 = 73,728 MB · Hub Load: '+php(rh.load,true)+' (Cost '+php(rh.loadCashCost,true)+')',
           '<form id="fSmReg" data-id="'+esc(rh.id)+'" class="col">' +
-          (rhp.def ? '<div class="ban purb">Previous cycle deficit (<strong>-'+php(rhp.need,true)+'</strong>) will be closed as 👤 Personal Consumption.</div>' : '') +
+          '<div class="g2"><div class="stat"><div class="xxs mut">Cycle Sales</div><strong class="sky">'+php(rhp.rev)+'</strong></div><div class="stat"><div class="xxs mut">Cycle Cost</div><strong class="amb">'+php(rhp.cost,true)+'</strong></div></div>' +
+          '<label class="chk"><span>🔄 Start Fresh Cycle (otherwise sales, cost and deficit carry over)</span><input id="srFresh" type="checkbox" '+(hubExpired(rh)&&rh.mb>0?'checked':'')+' /></label>' +
           '<div class="g3"><div><label class="lbl">MB</label><input id="srMb" type="number" class="inp" value="73728" /></div><div><label class="lbl">Load Cost</label><input id="srCost" type="number" step="any" min="1" class="inp" value="599" /></div><div><label class="lbl">Days</label><input id="srD" type="number" class="inp" value="30" /></div></div>' +
           '<div id="srBan" class="ban"></div>' +
           '<div id="srShortW" class="g2 hid"><button type="button" class="btn bt-sky" data-act="m-smpull" data-t="'+esc(rh.id)+'">⬅ Pull Load</button><button type="button" class="btn bt-skys" data-act="m-load" data-net="smart" data-id="'+esc(rh.id)+'">+ Add Load</button></div>' +
@@ -1744,6 +1812,7 @@
     document.addEventListener('change', function (e) {
       var id = e.target.id;
       if (id==='grFresh') updGRenew();
+      if (id==='srFresh') updSmReg();
       else if (id==='ebSync') syncEditSlot(false);
       else if (id==='sFrom') { ui.salesFrom = e.target.value; render(); }
       else if (id==='sTo') { ui.salesTo = e.target.value; render(); }
@@ -1951,7 +2020,7 @@
           if (!ns.cycleStart) ns.cycleStart = now;
         }
         ns.active = true;
-        state.ledger.push({ id:uid(), net:'globe', kind:'renew', simId:ns.id, simName:ns.name, gb:cfg.gb, loadAmt:cfg.cost, cost:cashSpent, amount:0, profit:0, date:now });
+        state.ledger.push({ id:uid(), net:'globe', kind:'renew', simId:ns.id, simName:ns.name, gb:cfg.gb, loadAmt:cfg.cost, cost:cashSpent, amount:0, profit:0, date:now, fresh:startFresh });
         save(); closeM(); render(); toast((startFresh?'Fresh Cycle ':'Rolling Renew ')+ns.name+' (+'+cfg.gb+'GB · Cost '+php(cashSpent,true)+')');
       }
       else if (id==='fRmBuyer') {
@@ -2004,10 +2073,11 @@
       else if (id==='fSmReg') {
         var rh=state.smart.find(function(x){return x.id===f.dataset.id;}), rmb=Math.round(Number(document.getElementById('srMb').value)||73728), rc=Math.max(1, r2(document.getElementById('srCost').value||599)), rd=Number(document.getElementById('srD').value)||30;
         if (rh.load < rc) { toast('Insufficient Hub load — pull or add load first'); return; }
-        var oldP=smHubPnl(rh);
-        if (oldP.def && oldP.need > 0) state.ledger.push({ id:uid(), net:'smart', kind:'sm_cycle_personal', simId:rh.id, simName:rh.name, buyer:'👤 Cycle Deficit Closed as Personal (-'+php(oldP.need,true)+')', gb:oldP.pGb, mb:oldP.pMb, amount:0, cost:oldP.need, profit:0, date:now });
+        if (document.getElementById('srFresh').checked) resetHubCycle(rh, 'Fresh cycle renewal');
         var cycCash = spendSimLoad(rh, rc);
-        rh.mb += rmb; rh.exp = ((rh.exp&&rh.exp>now)?rh.exp:now)+rd*86400000; rh.cycStart = now; rh.cycCost = cycCash; rh.cyclePersonalMb = 0;
+        rh.mb += rmb; rh.exp = ((rh.exp&&rh.exp>now)?rh.exp:now)+rd*86400000;
+        if (!rh.cycStart) rh.cycStart = now;
+        rh.cycCost = r2((rh.cycCost||0) + cycCash); rh.planCost = cycCash;
         state.ledger.push({ id:uid(), net:'smart', kind:'sm_reg', simId:rh.id, simName:rh.name, mb:rmb, loadAmt:rc, cost:cycCash, amount:0, profit:0, date:now });
         save(); closeM(); render(); toast('Activated All Data 599 (Cost '+php(cycCash,true)+')');
       }
@@ -2053,7 +2123,7 @@
           state.ledger = flt==='all' ? [] : state.ledger.filter(function(x){return x.net!==flt;});
           if (rstC) {
             if (flt==='all'||flt==='globe') state.sims.forEach(function(s){ s.cycleStart=now; s.cycleCost=0; s.histCost=0; s.preAppAdj=0; s.customCost=null; });
-            if (flt==='all'||flt==='smart') state.smart.forEach(function(s){ s.cycStart=now; s.cyclePersonalMb=0; });
+            if (flt==='all'||flt==='smart') state.smart.forEach(function(s){ if (!s.planCost) s.planCost=s.cycCost; s.cycStart=now; s.cycCost=0; s.cyclePersonalMb=0; });
           }
           toast('Cleared '+(flt==='all'?'all':flt.toUpperCase())+' sales history');
         } else if (rt==='globe') {
