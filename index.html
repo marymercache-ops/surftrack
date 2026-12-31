@@ -1204,6 +1204,8 @@
     }
 
     // Globe Rolling vs Fresh Cycle Renewal Preview + Insufficient Load Guardrail
+    // New promo expiry: promo days from the moment of renewal, less 2 hours. Time left on the old promo is not added
+    function renewExp(from, cfg) { return from + cfg.d*86400000 - 2*3600000; }
     function updGRenew() {
       var f = document.getElementById('fGRenew'); if (!f) return;
       var s = state.sims.find(function(x){return x.id===f.dataset.s;}); if (!s) return;
@@ -1225,6 +1227,7 @@
         pv.className = 'ban grn';
         pv.innerHTML = '♾️ <strong>Rolling Cycle:</strong> Free Pool <strong>'+fGb(s.gbBalance)+' + '+cfg.gb+'GB = '+fGb(s.gbBalance+cfg.gb)+'</strong> · Cycle Cost adds <strong>'+php(p.autoCost,true)+' + '+php(estCash,true)+' = '+php(newCycCost,true)+'</strong> (Cycle Sales <strong>'+php(p.rev)+'</strong> kept cumulative).';
       }
+      pv.innerHTML += '<div style="margin-top:4px;">📶 New promo expiry: <strong>'+esc(fDt(renewExp(Date.now(), cfg)))+'</strong></div>';
     }
 
     function hubExpired(h) { return !!h.exp && h.exp <= Date.now(); }
@@ -1435,7 +1438,7 @@
         openM((fld==='promo'?'📶 Edit Promo Expiry':'💳 Edit Load Expiry')+' — '+obj.name, cur ? ('Current: '+fDt(cur)+' ('+tDiff(cur)+')') : 'Currently unset',
           '<form id="fExp" data-net="'+net+'" data-id="'+esc(obj.id)+'" data-f="'+fld+'" class="col">' +
           '<div><label class="lbl">Expiration Date &amp; Time</label><input id="exDt" type="datetime-local" class="inp" value="'+toInp(cur||hrs(720))+'" /></div>' +
-          '<div class="g2">'+expChips('exDt', fld==='promo')+'</div>' +
+          (fld==='promo' ? '' : '<div class="g2">'+expChips('exDt')+'</div>') +
           '<button type="submit" class="btn bt-sky blg">Save Expiry</button></form>');
       }
       else if (a==='expchip') {
@@ -2024,14 +2027,14 @@
           if (ns.gbBalance>0) state.ledger.push({ id:uid(), net:'globe', kind:'forfeit', simId:ns.id, simName:ns.name, buyer:'Fresh cycle renewal', gb:ns.gbBalance, amount:0, cost:0, profit:0, date:now });
           ns.histCost = r2((ns.histCost||0) + prevP.cost);
           ns.gbBalance = r2(cfg.gb - ((ns.promoExpiresAt>now) ? overGb(ns) : 0));
-          ns.promoExpiresAt = now + cfg.d*86400000;
+          ns.promoExpiresAt = renewExp(now, cfg);
           ns.cycleStart = now;
           ns.cycleCost = cashSpent;
           ns.preAppAdj = 0;
           ns.customCost = null;
         } else {
           ns.gbBalance = r2(ns.gbBalance + cfg.gb);
-          ns.promoExpiresAt = ((ns.active&&ns.promoExpiresAt>now)?ns.promoExpiresAt:now) + cfg.d*86400000;
+          ns.promoExpiresAt = renewExp(now, cfg);
           ns.cycleCost = r2(prevP.autoCost + cashSpent);
           if (!ns.cycleStart) ns.cycleStart = now;
         }
